@@ -510,6 +510,9 @@ void main() {
     expect(_onToday(find.text(legs.title)), findsWidgets);
 
     await _toTab(tester, 'You');
+    // past the first two, the rest fold behind More; the add-ritual one is third.
+    expect(_onYou(find.text(addRitual.title)), findsNothing);
+    await _tap(tester, _onYou(find.bySemanticsLabel('1 more suggestion')));
     final approve = _onYou(find.bySemanticsLabel('${addRitual.approveLabel}: ${addRitual.title}'));
     final heading = _onYou(find.text('Pal suggests'));
     await _settle(tester, approve);

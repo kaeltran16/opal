@@ -199,10 +199,10 @@ void main() {
         findsOneWidget);
     expect(find.text('Pal noticed · Sleep and Money'), findsOneWidget);
     expect(find.text(_fixedFindings.first.lead!), findsOneWidget);
-    expect(find.text('After under 7 h'), findsOneWidget);
-    expect(find.text('\$71 a day'), findsOneWidget);
-    expect(find.text('After 7 h or more'), findsOneWidget);
-    expect(find.text('\$53 a day'), findsOneWidget);
+    expect(
+        find.text('After under 7 h \$71 a day vs After 7 h or more \$53 a day · '
+            'Seen after 9 of 11 short nights'),
+        findsOneWidget);
     expect(find.text('Also seen'), findsOneWidget);
     expect(find.text(_moodMoveLine), findsOneWidget);
     await shot(tester, 'you_top_$theme');
@@ -233,7 +233,7 @@ void main() {
     expect(find.text(_sleepMoneyLine), findsNothing);
     expect(find.text('Pal noticed · Move and Mood'), findsOneWidget);
     expect(find.text(_moodMoveLine), findsOneWidget);
-    expect(find.text('After a workout'), findsOneWidget);
+    expect(find.textContaining('After a workout 4.1 of 5 vs Other days'), findsOneWidget);
     expect(find.text('Also seen'), findsNothing);
     await shot(tester, 'you_dismissed_$theme');
 

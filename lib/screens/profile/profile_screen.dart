@@ -36,12 +36,14 @@ const double _chevron = 16;
 const double _closeIcon = 13;
 const double _leadMaxWidth = 330;
 const double _learningMaxWidth = 320;
+// Also seen and Pal suggests show this many rows, then fold the rest.
+const int _foldAfter = 2;
 // the 21st day is named by weekday while it falls within the coming week.
 const int _weekdayHorizon = 6;
 
 /// The You tab: a header line, Pal's findings (a lead, then Also seen), Pal's
-/// pending proposals, the Pal group opening What Pal remembers and Autopilot,
-/// then Settings.
+/// pending proposals, then Settings, which opens with What Pal remembers and
+/// Autopilot.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -73,7 +75,7 @@ class ProfileScreen extends ConsumerWidget {
           _Findings(stats: stats),
           const _Suggestions(),
           const SizedBox(height: Spacing.xxl + Spacing.md),
-          const _Heading('Pal'),
+          const _Heading('Settings'),
           const SizedBox(height: Spacing.md),
           _LinkRow(
             title: 'What Pal remembers',
@@ -85,12 +87,6 @@ class ProfileScreen extends ConsumerWidget {
             value: _autopilotValue(ref),
             onTap: () => push(const AutopilotScreen()),
           ),
-          const SizedBox(height: Spacing.xxl + Spacing.md),
-        ]),
-
-        _Gutter(children: [
-          const _Heading('Settings'),
-          const SizedBox(height: Spacing.md),
           _LinkRow(
             title: 'Goals',
             onTap: () => context.pushNamed(AppRoute.budgetsGoals.name),
@@ -240,8 +236,10 @@ class _Findings extends ConsumerWidget {
           SizedBox(height: lead == null ? Spacing.sm : Spacing.xxl + Spacing.md),
           const _Heading('Also seen'),
           const SizedBox(height: Spacing.md),
-          for (final f in others)
-            _AlsoSeenRow(finding: f, onDismiss: () => ctl.dismiss(f.id)),
+          _Folded(what: 'finding', rows: [
+            for (final f in others)
+              _AlsoSeenRow(finding: f, onDismiss: () => ctl.dismiss(f.id)),
+          ]),
         ],
       ],
     );
@@ -264,8 +262,16 @@ void _ask(BuildContext context, PalFinding f) => context.pushNamed(
     AppRoute.palComposer.name,
     queryParameters: {'seed': f.question, 'about': f.palNote});
 
-/// The lead finding: the Pal eyebrow, the serif line, its a/b bars, then its
-/// evidence. The x dismisses it.
+/// The lead's caption: its comparison, when it has one, then its evidence.
+String _leadCaption(PalFinding f) {
+  final a = f.a;
+  final b = f.b;
+  if (a == null || b == null) return f.evidence;
+  return '${a.label} ${a.value} vs ${b.label} ${b.value} · ${f.evidence}';
+}
+
+/// The lead finding: the Pal eyebrow, the serif line, then its comparison and
+/// evidence in one caption. The x dismisses it.
 class _Lead extends StatelessWidget {
   const _Lead({required this.finding, required this.onDismiss});
   final PalFinding finding;
@@ -276,8 +282,6 @@ class _Lead extends StatelessWidget {
     final c = context.colors;
     final f = finding;
     final areas = f.areasLabel;
-    final a = f.a;
-    final b = f.b;
     return Stack(
       children: [
         Semantics(
@@ -308,19 +312,13 @@ class _Lead extends StatelessWidget {
                           style: AppType.lead.copyWith(color: c.ink)),
                     ),
                   ),
-                  if (a != null && b != null) ...[
-                    const SizedBox(height: Spacing.md + Spacing.xs),
-                    _SideBar(side: a, fill: c.ink),
-                    const SizedBox(height: Spacing.md),
-                    _SideBar(side: b, fill: c.ink3),
-                  ],
                   const SizedBox(height: Spacing.md),
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: _minTap),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(f.evidence,
+                          child: Text(_leadCaption(f),
                               style: AppType.caption.copyWith(
                                   color: c.ink3)),
                         ),
@@ -344,41 +342,55 @@ class _Lead extends StatelessWidget {
   }
 }
 
-/// One side of a comparison: its label and value over a 4 px bar.
-class _SideBar extends StatelessWidget {
-  const _SideBar({required this.side, required this.fill});
-  final FindingSide side;
-  final Color fill;
+/// The first [_foldAfter] of [rows], then a row naming how many more of
+/// [what] there are, which shows the rest.
+class _Folded extends StatefulWidget {
+  const _Folded({required this.rows, required this.what});
+  final List<Widget> rows;
+  final String what;
+
+  @override
+  State<_Folded> createState() => _FoldedState();
+}
+
+class _FoldedState extends State<_Folded> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
+    final rows = widget.rows;
+    final hidden = _open ? 0 : rows.length - _foldAfter;
+    if (hidden <= 0) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    }
     final c = context.colors;
+    final label = '$hidden more ${widget.what}${hidden == 1 ? '' : 's'}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, box) => Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(side.label,
-                    style: AppType.subhead.copyWith(color: c.ink2)),
+        ...rows.take(_foldAfter),
+        Semantics(
+          container: true,
+          button: true,
+          child: PressScale(
+            onTap: () => setState(() => _open = true),
+            semanticLabel: label,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: _rowMinHeight),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.hair, width: _hairline)),
               ),
-              const SizedBox(width: Spacing.md),
-              _Value(
-                side.value,
-                maxWidth: box.maxWidth,
-                style: AppType.subhead.copyWith(
-                    color: c.ink,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()]),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label, style: AppType.callout.copyWith(color: c.ink2)),
+                  ),
+                  AppIcon('chevron.down', size: _chevron, color: c.ink3),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(height: Spacing.sm),
-        _Bar(fraction: side.fraction, fill: fill),
       ],
     );
   }
@@ -535,9 +547,9 @@ class _Learning extends StatelessWidget {
 }
 
 /// Pal suggests: every proposal still pending, so none is out of reach while
-/// Today folds or hides one. Rows and text buttons only, so it stays below
-/// the finding that leads You. Nothing shows with no proposals or with Pal
-/// offline.
+/// Today folds or hides one; past the first two they fold behind More. Rows
+/// and text buttons only, so it stays below the finding that leads You.
+/// Nothing shows with no proposals or with Pal offline.
 class _Suggestions extends ConsumerWidget {
   const _Suggestions();
 
@@ -556,12 +568,14 @@ class _Suggestions extends ConsumerWidget {
         const SizedBox(height: Spacing.xxl + Spacing.md),
         const _Heading('Pal suggests'),
         const SizedBox(height: Spacing.md),
-        for (final item in items)
-          _SuggestionRow(
-            item: item,
-            onApprove: () => actOnPlanItem(context, ref, item),
-            onSkip: () => plan.putOff(item),
-          ),
+        _Folded(what: 'suggestion', rows: [
+          for (final item in items)
+            _SuggestionRow(
+              item: item,
+              onApprove: () => actOnPlanItem(context, ref, item),
+              onSkip: () => plan.putOff(item),
+            ),
+        ]),
       ],
     );
   }

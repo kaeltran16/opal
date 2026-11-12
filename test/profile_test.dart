@@ -380,19 +380,42 @@ void main() {
 
       expect(find.text('Pal noticed · Sleep and Money'), findsOneWidget);
       expect(find.text(_sleepMoney.line), findsOneWidget);
-      expect(find.text('After under 7 h'), findsOneWidget);
-      expect(find.text('\$53 a day'), findsOneWidget);
-      expect(find.text(_sleepMoney.evidence), findsOneWidget);
+      // the comparison reads in one caption, with no bars.
+      expect(
+          find.text('After under 7 h \$71 a day vs After 7 h or more \$53 a day · '
+              '${_sleepMoney.evidence}'),
+          findsOneWidget);
+      expect(find.text('After under 7 h'), findsNothing);
       expect(find.text('Also seen'), findsOneWidget);
       expect(find.text('Money · ${_fridays.evidence}'), findsOneWidget);
       expect(find.text('Move and Mood · ${_moodMove.evidence}'), findsOneWidget);
-      // Also seen shows no bars.
-      expect(find.text('After a workout'), findsNothing);
+      // Also seen shows no comparison.
+      expect(find.textContaining('After a workout'), findsNothing);
       final also = tester.getTopLeft(find.text('Also seen')).dy;
       expect(tester.getTopLeft(find.text(_sleepMoney.line)).dy, lessThan(also));
       expect(tester.getTopLeft(find.text(_fridays.line)).dy, greaterThan(also));
       expect(tester.getTopLeft(find.text(_moodMove.line)).dy,
           greaterThan(tester.getTopLeft(find.text(_fridays.line)).dy));
+      await flushProviderTimers(tester);
+    });
+
+    testWidgets('Also seen shows two, then More opens the rest', (tester) async {
+      const extra = [
+        PalFinding(id: 'x1', areas: ['Money'], line: 'Lunches cost more on Mondays',
+            evidence: 'Last 30 days', question: 'q1'),
+        PalFinding(id: 'x2', areas: ['Sleep'], line: 'Sundays end late',
+            evidence: 'Last 30 days', question: 'q2'),
+      ];
+      await _pumpYou(tester, findings: const [_sleepMoney, _fridays, ...extra]);
+
+      expect(find.text(_fridays.line), findsOneWidget);
+      expect(find.text(extra[0].line), findsOneWidget);
+      expect(find.text(extra[1].line), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('1 more finding'));
+      await tester.pumpAndSettle();
+      expect(find.text(extra[1].line), findsOneWidget);
+      expect(find.bySemanticsLabel('1 more finding'), findsNothing);
       await flushProviderTimers(tester);
     });
 
@@ -440,7 +463,7 @@ void main() {
 
       expect(find.text(_sleepMoney.line), findsNothing);
       expect(find.text('Pal noticed · Move and Mood'), findsOneWidget);
-      expect(find.text('After a workout'), findsOneWidget);
+      expect(find.textContaining('After a workout 4.1 of 5 vs Other days'), findsOneWidget);
       expect(find.text('Also seen'), findsOneWidget);
       expect(find.text(_fridays.line), findsOneWidget);
 
@@ -560,6 +583,20 @@ void main() {
       await flushProviderTimers(tester);
     });
 
+    testWidgets('Settings opens with the Pal rows, under no Pal group',
+        (tester) async {
+      await _pumpYou(tester, findings: const []);
+      final settings = tester.getTopLeft(find.text('Settings')).dy;
+      final remembers = tester.getTopLeft(find.text('What Pal remembers')).dy;
+      final autopilot = tester.getTopLeft(find.text('Autopilot')).dy;
+      expect(remembers, greaterThan(settings));
+      expect(autopilot, greaterThan(remembers));
+      expect(tester.getTopLeft(find.text('Goals')).dy, greaterThan(autopilot));
+      // Still learning's eyebrow is the only Pal left: no Pal heading.
+      expect(find.text('Pal'), findsOneWidget);
+      await flushProviderTimers(tester);
+    });
+
     testWidgets('each settings row lands on its route', (tester) async {
       final router = await _pumpYou(tester, findings: const []);
       expect(find.text('Settings'), findsOneWidget);
@@ -602,6 +639,22 @@ void main() {
       }
       await flushProviderTimers(tester);
     });
+  });
+
+  testWidgets('Pal suggests shows two, then More opens the rest', (tester) async {
+    const third = 'Add a 2-min wind-down ritual';
+    await _pumpYou(tester, findings: const []);
+    expect(find.text('Move Legs day to Friday'), findsOneWidget);
+    expect(find.text('Close out tonight'), findsOneWidget);
+    expect(find.text(third), findsNothing);
+
+    final more = find.bySemanticsLabel('1 more suggestion');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text(third), findsOneWidget);
+    await flushProviderTimers(tester);
   });
 
   testWidgets('Not now on a Pal suggests row records a step that Undo names',
