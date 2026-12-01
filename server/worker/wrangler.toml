@@ -11,7 +11,7 @@ PAL_MODEL = "deepseek/deepseek-v4.1-flash"
 PAL_REQUEST_TIMEOUT_MS = "30000"
 
 [[routes]]
-pattern = "opal.kael.life"
+pattern = "opal.kael.download"
 custom_domain = true
 
 [[d1_databases]]
