@@ -91,6 +91,12 @@ class EntryRepository {
     return (await q.get()).isNotEmpty;
   }
 
+  /// The entries among [ids] that still exist, in no particular order.
+  Future<List<Entry>> getByIds(Iterable<String> ids) async {
+    final q = _db.select(_db.entries)..where((t) => t.id.isIn(ids));
+    return (await q.get()).map((r) => r.toModel()).toList();
+  }
+
   /// Upserts [entry] (insert or replace by id).
   Future<void> upsert(Entry entry) =>
       _db.into(_db.entries).insertOnConflictUpdate(entry.toCompanion());

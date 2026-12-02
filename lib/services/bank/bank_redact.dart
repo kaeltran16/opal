@@ -149,12 +149,8 @@ bool _isCombiningMark(int unit) => unit >= 0x0300 && unit <= 0x036F;
 /// Replaces [ownerName] in [text] with `[name]`, matched regardless of case,
 /// accents and spacing.
 String _maskOwner(String text, String ownerName) {
-  final words = _fold(ownerName).folded.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-  if (words.isEmpty) return text;
-  final pattern = RegExp(
-    '(?<![\\p{L}\\p{N}])${words.map(RegExp.escape).join(r'\s+')}(?![\\p{L}\\p{N}])',
-    unicode: true,
-  );
+  final pattern = _namePattern(ownerName);
+  if (pattern == null) return text;
   final (:folded, :from) = _fold(text);
   final out = StringBuffer();
   var last = 0;
@@ -167,4 +163,19 @@ String _maskOwner(String text, String ownerName) {
   }
   out.write(text.substring(last));
   return out.toString();
+}
+
+/// Whether [text] names [name] as whole words, regardless of case, accents
+/// and spacing.
+bool mentionsName(String text, String name) =>
+    _namePattern(name)?.hasMatch(_fold(text).folded) ?? false;
+
+/// Matches [name] as whole words in folded text; null for a blank name.
+RegExp? _namePattern(String name) {
+  final words = _fold(name).folded.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) return null;
+  return RegExp(
+    '(?<![\\p{L}\\p{N}])${words.map(RegExp.escape).join(r'\s+')}(?![\\p{L}\\p{N}])',
+    unicode: true,
+  );
 }
