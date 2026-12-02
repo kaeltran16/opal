@@ -26,7 +26,8 @@ enum EntrySource {
   manual('manual'),
   email('email'),
   health('health'),
-  nlParsed('nlParsed');
+  nlParsed('nlParsed'),
+  bank('bank');
 
   const EntrySource(this.wire);
 

@@ -478,3 +478,43 @@ extension SavedFoodRowMapper on SavedFoodRow {
         confidence: NutritionConfidence.fromWire(confidence),
       );
 }
+
+// ---------------------------------------------------------------------------
+// BankCapture
+// ---------------------------------------------------------------------------
+
+extension BankCaptureRowMapper on BankCaptureRow {
+  BankCapture toModel() => BankCapture(
+        id: id,
+        captureId: captureId,
+        capturedAt: capturedAt,
+        text: body,
+        add: isAdd,
+        reason: reason,
+        title: title,
+        amount: amount,
+        category: category,
+        occurredAt: occurredAt,
+        counterparty: counterparty,
+        entryId: entryId,
+        seen: seen,
+      );
+}
+
+extension BankCaptureModelMapper on BankCapture {
+  BankCapturesCompanion toCompanion() => BankCapturesCompanion(
+        id: Value(id),
+        captureId: Value(captureId),
+        capturedAt: Value(capturedAt),
+        body: Value(text),
+        isAdd: Value(add),
+        reason: Value(reason),
+        title: Value(title),
+        amount: Value(amount),
+        category: Value(category),
+        occurredAt: Value(occurredAt),
+        counterparty: Value(counterparty),
+        entryId: Value(entryId),
+        seen: Value(seen),
+      );
+}

@@ -72,6 +72,10 @@ PalNoteRepository palNoteRepository(Ref ref) =>
     PalNoteRepository(ref.watch(loopDatabaseProvider));
 
 @Riverpod(keepAlive: true)
+BankCaptureRepository bankCaptureRepository(Ref ref) =>
+    BankCaptureRepository(ref.watch(loopDatabaseProvider));
+
+@Riverpod(keepAlive: true)
 RoutineRepository routineRepository(Ref ref) =>
     RoutineRepository(ref.watch(loopDatabaseProvider));
 

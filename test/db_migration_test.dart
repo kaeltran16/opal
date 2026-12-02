@@ -76,6 +76,30 @@ void main() {
   });
 
   group('v10->v12 timed sets', _timedSetsMigration);
+
+  test('v13->v14 adds an empty bank_captures and keeps entries', () async {
+    final db = LoopDatabase.forTesting(NativeDatabase.memory(setup: (raw) {
+      raw.execute('CREATE TABLE entries ('
+          'id TEXT NOT NULL PRIMARY KEY, timestamp INTEGER NOT NULL, '
+          'type TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NULL, '
+          'amount REAL NULL, duration INTEGER NULL, calories INTEGER NULL, '
+          'distance REAL NULL, category TEXT NULL, ritual_id TEXT NULL, '
+          'note TEXT NULL, source TEXT NOT NULL, source_ref TEXT NULL, '
+          'workout_id TEXT NULL)');
+      raw.execute("INSERT INTO entries (id, timestamp, type, title, amount, source) "
+          "VALUES ('e1', 1780000000, 'money', 'Coffee', -4.5, 'manual')");
+      raw.execute('PRAGMA user_version = 13');
+    }));
+    addTearDown(db.close);
+
+    final all = await EntryRepository(db).getAll();
+    expect(all.single.title, 'Coffee');
+    expect(await BankCaptureRepository(db).linkedToEntries(), isEmpty);
+    final count = await db
+        .customSelect('SELECT COUNT(*) AS n FROM bank_captures')
+        .getSingle();
+    expect(count.read<int>('n'), 0);
+  });
 }
 
 /// Stands up the v10 shape of the tables schemas v11 and v12 alter, with a bench

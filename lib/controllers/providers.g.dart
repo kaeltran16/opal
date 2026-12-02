@@ -292,6 +292,54 @@ final class PalNoteRepositoryProvider
 
 String _$palNoteRepositoryHash() => r'f7c9c696e41eab9b1c9c6f09ade16e3cb7e18478';
 
+@ProviderFor(bankCaptureRepository)
+const bankCaptureRepositoryProvider = BankCaptureRepositoryProvider._();
+
+final class BankCaptureRepositoryProvider
+    extends
+        $FunctionalProvider<
+          BankCaptureRepository,
+          BankCaptureRepository,
+          BankCaptureRepository
+        >
+    with $Provider<BankCaptureRepository> {
+  const BankCaptureRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankCaptureRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankCaptureRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<BankCaptureRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BankCaptureRepository create(Ref ref) {
+    return bankCaptureRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BankCaptureRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BankCaptureRepository>(value),
+    );
+  }
+}
+
+String _$bankCaptureRepositoryHash() =>
+    r'374ceb25891a12f16244cd3abef02f18d60e578e';
+
 @ProviderFor(routineRepository)
 const routineRepositoryProvider = RoutineRepositoryProvider._();
 

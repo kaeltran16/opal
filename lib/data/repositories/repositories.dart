@@ -4,6 +4,7 @@
 /// insert. No Riverpod here — U03 wires these into providers.
 library;
 
+export 'bank_capture_repository.dart';
 export 'budget_envelope_repository.dart';
 export 'nutrition_repository.dart';
 export 'entry_repository.dart';

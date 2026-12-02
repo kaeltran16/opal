@@ -248,6 +248,7 @@ void main() {
     test('wire round-trips', () {
       expect(EntryType.fromWire('rituals'), EntryType.rituals);
       expect(EntrySource.fromWire('nlParsed'), EntrySource.nlParsed);
+      expect(EntrySource.fromWire('bank'), EntrySource.bank);
       expect(RoutineTag.fromWire('cardio'), RoutineTag.cardio);
       expect(RitualTone.fromWire('evening'), RitualTone.evening);
       expect(NoteKind.fromWire('spotted'), NoteKind.spotted);

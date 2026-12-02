@@ -29,6 +29,7 @@ part 'database.g.dart';
     SleepNights,
     MoodCheckins,
     SavedFoods,
+    BankCaptures,
   ],
 )
 class LoopDatabase extends _$LoopDatabase {
@@ -39,7 +40,7 @@ class LoopDatabase extends _$LoopDatabase {
   LoopDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,6 +147,10 @@ class LoopDatabase extends _$LoopDatabase {
           if (from < 13) {
             await m.addColumn(workouts, workouts.avgHeartRate);
             await m.addColumn(workouts, workouts.activeKcal);
+          }
+          // v13 -> v14: new bank_captures table (one row per Pal verdict).
+          if (from < 14) {
+            await m.createTable(bankCaptures);
           }
         },
         beforeOpen: (details) async {
