@@ -1096,3 +1096,89 @@ describe('Pal.leadLines', () => {
     )
   })
 })
+
+describe('Pal.decideBank', () => {
+  const input = {
+    text: 'TK -45,000 VND luc 08:42. ND: NGUYEN THI B ca phe',
+    capturedAt: '2026-12-02T01:43:00.000Z',
+    utcOffsetMinutes: 420,
+    currency: 'VND' as const,
+    recentEntries: [],
+    recipients: [],
+  }
+  const decide = (transactions: unknown) => new Pal(fakeClient(JSON.stringify({ transactions }))).decideBank(input)
+  const add = {
+    decision: 'add', reason: null, title: 'Coffee cart', amount: 45000, direction: 'expense',
+    category: 'Food & Drink', at: '2026-12-02T08:42:00+07:00', counterparty: 'NGUYEN THI B',
+  }
+
+  it('returns an add with its fields and the time in UTC', async () => {
+    expect(await decide([add])).toEqual({
+      transactions: [{ ...add, at: '2026-12-02T01:42:00.000Z' }],
+    })
+  })
+
+  it('turns an add without a positive amount into a skip that says why', async () => {
+    const res = await decide([{ ...add, amount: null }, { ...add, amount: 0 }])
+    for (const t of res.transactions) {
+      expect(t).toMatchObject({ decision: 'skip', reason: "couldn't read the amount", title: 'Coffee cart', amount: null })
+    }
+  })
+
+  it('reads a signed amount as its magnitude', async () => {
+    expect((await decide([{ ...add, amount: -45000 }])).transactions[0]).toMatchObject({ decision: 'add', amount: 45000 })
+  })
+
+  it('drops a category off the spend list', async () => {
+    expect((await decide([{ ...add, category: 'Coffee' }])).transactions[0].category).toBeNull()
+  })
+
+  it('falls back to the capture time when the model time does not parse', async () => {
+    const res = await decide([{ ...add, at: 'this morning' }, { ...add, at: null }])
+    expect(res.transactions.map((t) => t.at)).toEqual(['2026-12-02T01:43:00.000Z', '2026-12-02T01:43:00.000Z'])
+  })
+
+  it('answers one skip when the model found no transaction', async () => {
+    const expected = {
+      transactions: [{
+        decision: 'skip', reason: 'no transaction found', title: '', amount: null, direction: 'expense',
+        category: null, at: '2026-12-02T01:43:00.000Z', counterparty: null,
+      }],
+    }
+    expect(await decide([])).toEqual(expected)
+    expect(await new Pal(fakeClient('{}')).decideBank(input)).toEqual(expected)
+  })
+
+  it('keeps a skip with its reason and best-guess fields, and drops a reason from an add', async () => {
+    const res = await decide([
+      { ...add, decision: 'skip', reason: 'looks like an OTP' },
+      { ...add, reason: 'a coffee' },
+    ])
+    expect(res.transactions[0]).toMatchObject({ decision: 'skip', reason: 'looks like an OTP', amount: 45000, title: 'Coffee cart' })
+    expect(res.transactions[1]).toMatchObject({ decision: 'add', reason: null })
+  })
+
+  it('reads an unknown decision as a skip', async () => {
+    expect((await decide([{ ...add, decision: 'maybe', reason: 'unsure' }])).transactions[0].decision).toBe('skip')
+  })
+
+  it('gives a skip without a reason one, since the app shows it after "Skipped: "', async () => {
+    expect((await decide([{ ...add, decision: 'skip', reason: ' ' }])).transactions[0].reason).toBe('no reason given')
+  })
+
+  it('sends the prompt with the memory facts', async () => {
+    const client = fakeClient(JSON.stringify({ transactions: [add] }))
+    await new Pal(client).decideBank(input, { facts: [{ id: 'f-1', text: 'payments to NGUYEN THI B are my coffee cart' }], patterns: [] })
+    const [messages, opts] = (client.complete as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(messages[0].content).toContain('payments to NGUYEN THI B are my coffee cart')
+    expect(opts).toMatchObject({ json: true, temperature: 0 })
+  })
+})
+
+describe('remember tool', () => {
+  it('names recipient rules as facts worth remembering', () => {
+    const description = CHAT_TOOLS.find((t) => t.function.name === 'remember')!.function.description
+    expect(description).toContain('payments to NGUYEN THI B are my coffee cart')
+    expect(description).toContain('transfers to MOM are family support, not spending')
+  })
+})

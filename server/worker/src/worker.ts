@@ -4,7 +4,7 @@ import { extractBearer } from '../../src/auth.js'
 import { registerBody, widgetSnapshotBody } from '../../src/schemas.js'
 import {
   chatBody, parseBody, nutritionEstimateBody, reviewBody, insightsBody, suggestBody,
-  postWorkoutBody, routineBody, agendaBody, suggestionsBody, memoryRefreshBody,
+  postWorkoutBody, routineBody, agendaBody, suggestionsBody, memoryRefreshBody, bankDecideBody,
 } from '../../src/schemas.js'
 import { D1TokenStore } from './stores/tokens.js'
 import { D1MemoryStore } from './stores/memory.js'
@@ -228,6 +228,14 @@ async function routePal(
     const parsed = routineBody.safeParse(raw)
     if (!parsed.success) return badRequest(parsed.error, raw)
     return runPal(pathname, async () => pal.generateRoutine(parsed.data.goal, parsed.data.exercises, await memory.digest(token)))
+  }
+
+  if (pathname === '/v1/bank/decide' && method === 'POST') {
+    const raw = await request.json().catch(() => null)
+    const parsed = bankDecideBody.safeParse(raw)
+    if (!parsed.success) return badRequest(parsed.error, raw)
+    // memory is read, never written: the bank text leaves no trace on the Worker.
+    return runPal(pathname, async () => pal.decideBank(parsed.data, await memory.digest(token)))
   }
 
   if (pathname === '/v1/chat' && method === 'POST') {
