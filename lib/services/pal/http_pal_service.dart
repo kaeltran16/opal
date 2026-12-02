@@ -671,6 +671,53 @@ class HttpPalService implements PalService {
     }
   }
 
+  @override
+  Future<List<BankVerdict>> decideBankCapture(BankCaptureContext context) async {
+    final json = await _post('/v1/bank/decide', {
+      'text': context.text,
+      'capturedAt': context.capturedAt.toUtc().toIso8601String(),
+      'utcOffsetMinutes': context.capturedAt.timeZoneOffset.inMinutes,
+      'currency': context.currency.code,
+      'recentEntries': [
+        for (final e in context.recentEntries)
+          {
+            'title': e.title,
+            'amount': e.amount,
+            'category': e.category,
+            'at': e.timestamp.toUtc().toIso8601String(),
+          },
+      ],
+      'recipients': [
+        for (final r in context.recipients)
+          {'name': r.name, 'title': r.title, 'category': r.category, 'deleted': r.deleted},
+      ],
+    });
+    try {
+      return [
+        for (final t in (json['transactions'] as List).cast<Map<String, dynamic>>())
+          _verdictFromWire(t, context.capturedAt),
+      ];
+    } catch (e) {
+      throw PalException('malformed bank decision response: $e');
+    }
+  }
+
+  /// The wire sends a positive magnitude plus a direction; [BankVerdict.amount]
+  /// is signed like [Entry.amount].
+  static BankVerdict _verdictFromWire(Map<String, dynamic> t, DateTime capturedAt) {
+    final magnitude = (t['amount'] as num?)?.toDouble().abs();
+    final income = t['direction'] == 'income';
+    return BankVerdict(
+      add: t['decision'] == 'add',
+      reason: t['reason'] as String?,
+      title: t['title'] as String? ?? '',
+      amount: magnitude == null ? null : (income ? magnitude : -magnitude),
+      category: t['category'] as String?,
+      at: DateTime.tryParse(t['at'] as String? ?? '') ?? capturedAt,
+      counterparty: t['counterparty'] as String?,
+    );
+  }
+
   static NutritionConfidence _confidenceFromWire(String? w) => switch (w) {
         'high' => NutritionConfidence.high,
         'med' => NutritionConfidence.med,

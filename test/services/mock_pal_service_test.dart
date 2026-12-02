@@ -207,4 +207,36 @@ void main() {
     final afterClear = await pal.clearMemory();
     expect(afterClear.isEmpty, isTrue);
   });
+
+  group('decideBankCapture', () {
+    final at = DateTime(2026, 12, 2, 10, 21);
+    Future<BankVerdict> decide(String text) async =>
+        (await MockPalService(latency: fast).decideBankCapture(BankCaptureContext(
+          text: text,
+          capturedAt: at,
+          recentEntries: const [],
+          recipients: const [],
+          currency: Currency.vnd,
+        )))
+            .single;
+
+    test('skips a text that mentions an OTP', () async {
+      final v = await decide('Ma OTP cua ban la 123456');
+      expect(v.add, isFalse);
+      expect(v.reason, 'looks like an OTP');
+    });
+
+    test('adds the amount in the text as an expense', () async {
+      final v = await decide('TK [account] -45,000VND luc 10:21. ND: NGUYEN THI B');
+      expect(v.add, isTrue);
+      expect(v.amount, -45000);
+      expect(v.at, at);
+    });
+
+    test('skips a text without an amount', () async {
+      final v = await decide('Chao mung ban den voi ngan hang');
+      expect(v.add, isFalse);
+      expect(v.reason, 'no transaction found');
+    });
+  });
 }
