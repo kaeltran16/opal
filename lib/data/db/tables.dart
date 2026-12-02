@@ -402,3 +402,34 @@ class SavedFoods extends Table {
   @override
   Set<Column> get primaryKey => {nameKey};
 }
+
+/// One row per Pal verdict on a captured bank notification (v14).
+///
+/// Backs retry idempotency (by [captureId]), the skipped list, the last
+/// capture time and the per-recipient history. [entryId] is deliberately not
+/// a foreign key: deleting the entry is a correction Pal reads as "gone".
+@DataClassName('BankCaptureRow')
+class BankCaptures extends Table {
+  TextColumn get id => text()();
+
+  /// Shared by every verdict of one capture (made by the Shortcuts action).
+  TextColumn get captureId => text()();
+  DateTimeColumn get capturedAt => dateTime()();
+
+  /// The redacted text Pal saw.
+  TextColumn get body => text()();
+  BoolColumn get isAdd => boolean()();
+  TextColumn get reason => text().nullable()();
+  TextColumn get title => text()();
+
+  /// Signed: negative = expense, positive = income. Null when unreadable.
+  RealColumn get amount => real().nullable()();
+  TextColumn get category => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get counterparty => text().nullable()();
+  TextColumn get entryId => text().nullable()();
+  BoolColumn get seen => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

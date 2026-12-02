@@ -138,6 +138,31 @@ export const routineBody = z.object({
   })),
 })
 
+// a bank notification the device already redacted, with what Pal needs to judge
+// it: the entries near its time and the recipients it names. never stored.
+const isoTime = z.string().datetime({ offset: true })
+export const bankDecideBody = z.object({
+  text: z.string().min(1).max(4000),
+  capturedAt: isoTime,
+  // the real UTC offsets run from -12:00 to +14:00.
+  utcOffsetMinutes: z.number().int().min(-720).max(840),
+  currency: z.enum(['USD', 'VND']),
+  recentEntries: z.array(z.object({
+    title: z.string(),
+    // signed, negative is an expense
+    amount: z.number(),
+    category: z.string().nullable(),
+    at: isoTime,
+  })).max(50),
+  recipients: z.array(z.object({
+    name: z.string(),
+    title: z.string(),
+    category: z.string().nullable(),
+    // the linked entry is gone: the user deleted it
+    deleted: z.boolean(),
+  })).max(30),
+})
+
 // display-ready rows the app pushes for the iOS widget to read back; the widget
 // never computes a state, it walks the schedule of changes until local midnight.
 // strict throughout: a key the widget does not know (a fraction on money) is

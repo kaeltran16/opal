@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import {
-  chatSystemPrompt, reviewPrompt, insightsPrompt, parsePrompt, suggestPrompt, postWorkoutPrompt, routinePrompt, agendaPrompt, suggestionsPrompt, memoryPatternsPrompt, nutritionEstimatePrompt, leadLinesPrompt,
+  chatSystemPrompt, reviewPrompt, insightsPrompt, parsePrompt, suggestPrompt, postWorkoutPrompt, routinePrompt, agendaPrompt, suggestionsPrompt, memoryPatternsPrompt, nutritionEstimatePrompt, leadLinesPrompt, bankDecidePrompt,
   CLOSE_OUT_HOUR, todayWeekday,
-  type ChatContext, type ReviewContext, type InsightsContext, type SuggestContext, type PostWorkoutContext, type RoutineExercise, type AgendaTargets, type PlanFact,
+  type ChatContext, type ReviewContext, type InsightsContext, type SuggestContext, type PostWorkoutContext, type RoutineExercise, type AgendaTargets, type PlanFact, type BankDecideInput,
 } from './prompts.js'
 import { MAX_PATTERNS, type MemoryOp, type MemoryDigest, type MemoryPattern } from './memory.js'
 import { ENTRY_TYPES, DIMENSIONS, SPEND_CATEGORIES, USD, spendCategory, type CurrencyDescriptor } from './product.js'
@@ -47,10 +47,6 @@ export interface CompletionClient {
   // Tool-enabled variant for chat. `tools` is the OpenAI tool spec array.
   completeWithTools(messages: ChatMessage[], tools: unknown[]): Promise<CompletionResult>
 }
-
-// Text-only slice of the client for consumers that never need tools (receipts,
-// email extraction) — keeps their test doubles minimal.
-export type TextCompleter = Pick<CompletionClient, 'complete'>
 
 // Minimal logger seam for usage/latency observability; pino's logger is structurally compatible.
 export interface CompletionLogger {
@@ -446,6 +442,60 @@ export interface SuggestionsResult {
   }>
 }
 
+// --- Pal's bank decision (/v1/bank/decide) ----------------------------------
+// each field is caught on its own, so one malformed field never costs a capture.
+export const bankDecisionModelSchema = z.object({
+  transactions: z.array(z.object({
+    // anything but a clear add is a skip: a wrong skip can be added back, a wrong add is a false entry.
+    decision: z.enum(['add', 'skip']).catch('skip'),
+    reason: prose.nullable().catch(null),
+    title: prose.catch(''),
+    amount: z.number().nullable().catch(null),
+    direction: z.enum(['expense', 'income']).catch('expense'),
+    category: z.string().nullable().catch(null),
+    at: z.string().nullable().catch(null),
+    counterparty: z.string().nullable().catch(null),
+  })).default([]),
+})
+type BankModelTransaction = z.infer<typeof bankDecisionModelSchema>['transactions'][number]
+
+export interface BankTransaction {
+  decision: 'add' | 'skip'
+  // a short lower-case phrase the app shows after "Skipped: "; null on an add.
+  reason: string | null
+  title: string
+  amount: number | null
+  direction: 'expense' | 'income'
+  category: string | null
+  at: string
+  counterparty: string | null
+}
+
+export interface BankDecision {
+  transactions: BankTransaction[]
+}
+
+const AMOUNT_UNREAD = "couldn't read the amount"
+const NO_TRANSACTION = 'no transaction found'
+const NO_REASON = 'no reason given'
+
+// the rules the app relies on are applied here, never left to the model.
+function bankTransaction(t: BankModelTransaction, capturedAt: string): BankTransaction {
+  const amount = t.amount !== null && Number.isFinite(t.amount) && t.amount !== 0 ? Math.abs(t.amount) : null
+  const parsedAt = t.at === null ? NaN : Date.parse(t.at)
+  const fields = {
+    title: t.title.trim(),
+    amount,
+    direction: t.direction,
+    category: spendCategory(t.category),
+    at: Number.isNaN(parsedAt) ? capturedAt : new Date(parsedAt).toISOString(),
+    counterparty: t.counterparty?.trim() || null,
+  }
+  if (t.decision === 'add' && amount !== null) return { decision: 'add', reason: null, ...fields }
+  const reason = t.decision === 'add' ? AMOUNT_UNREAD : t.reason?.trim() || NO_REASON
+  return { decision: 'skip', reason, ...fields }
+}
+
 const routineSetSchema = z.object({
   reps: z.number().nullable().optional(),
   weight: z.number().nullable().optional(),
@@ -566,7 +616,7 @@ export const CHAT_TOOLS = [
     obj({ dailyRitualTarget: numProp('new daily ritual target') }, ['dailyRitualTarget'])),
   tool('create_routine', 'Build and save a new workout routine from a free-text goal. Use when the user asks to create, make, build, or design a routine or workout plan.',
     obj({ goal: strProp('what the routine targets, e.g. "push day" or "20-minute cardio"'), name: strProp('optional name for the routine') }, ['goal'])),
-  tool('remember', 'Persist a durable fact the user states about themselves (e.g. a goal, a constraint, a preference, a recurring date). Use only for lasting facts, not one-off logs.',
+  tool('remember', 'Persist a durable fact the user states about themselves (e.g. a goal, a constraint, a preference, a recurring date), including a rule about a bank transfer recipient (e.g. "payments to NGUYEN THI B are my coffee cart", "transfers to MOM are family support, not spending"). Use only for lasting facts, not one-off logs.',
     obj({ fact: strProp('the durable fact, one short sentence') }, ['fact'])),
   tool('forget', 'Drop a previously remembered fact that is now wrong or obsolete. Use the id shown in brackets next to the fact.',
     obj({ id: strProp('the id of the fact to forget, e.g. f-1a2b') }, ['id'])),
@@ -793,6 +843,20 @@ export class Pal {
           : null,
       })),
     }
+  }
+
+  // stateless: the text is judged and forgotten, never stored.
+  async decideBank(input: BankDecideInput, memory?: MemoryDigest): Promise<BankDecision> {
+    const parsed = await this.completeJson(bankDecidePrompt(input, memory), { maxTokens: INSIGHTS_MAX_TOKENS, temperature: 0 }, (j) => bankDecisionModelSchema.parse(j))
+    const capturedAt = new Date(input.capturedAt).toISOString()
+    if (parsed.transactions.length === 0) {
+      return {
+        transactions: [{
+          decision: 'skip', reason: NO_TRANSACTION, title: '', amount: null, direction: 'expense', category: null, at: capturedAt, counterparty: null,
+        }],
+      }
+    }
+    return { transactions: parsed.transactions.map((t) => bankTransaction(t, capturedAt)) }
   }
 
   async generateRoutine(goal: string, exercises: RoutineExercise[], memory?: MemoryDigest): Promise<GeneratedRoutine> {

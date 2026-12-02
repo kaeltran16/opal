@@ -7,25 +7,6 @@ import '../../services/notifications/notification_service.dart'
     show kDefaultReminderTime;
 import '../../util/format.dart' show Currency;
 
-/// How often the email sync runs in the background. Persisted by its [minutes]
-/// so the stored value stays meaningful even if the option set changes.
-enum SyncCadence {
-  every15min(15, 'Every 15 min'),
-  every30min(30, 'Every 30 min'),
-  hourly(60, 'Hourly'),
-  manual(0, 'Manual only');
-
-  const SyncCadence(this.minutes, this.label);
-
-  final int minutes;
-  final String label;
-
-  static SyncCadence fromMinutes(int minutes) => values.firstWhere(
-        (c) => c.minutes == minutes,
-        orElse: () => SyncCadence.every15min,
-      );
-}
-
 /// User preferences persisted across launches via `shared_preferences`.
 ///
 /// Holds the brightness toggle plus the onboarding gate flag. This is the
@@ -49,9 +30,7 @@ class SettingsRepository {
   static const _kVelocityAlertWeek = 'settings.velocityAlertWeek';
   static const _kSpikeAlertMonth = 'settings.spikeAlertMonth';
   static const _kDisplayName = 'settings.displayName';
-  static const _kSyncCadence = 'settings.email.syncCadenceMinutes';
-  static const _kImportNotifications = 'settings.email.importNotifications';
-  static const _kAutoCategorize = 'settings.email.autoCategorize';
+  static const _kBankAccountName = 'settings.bankAccountName';
   static const _kDismissedFindings = 'settings.pal.dismissedFindings';
   static const _kDeclinedProposals = 'settings.pal.declinedProposals';
   static const _kPlanSettled = 'settings.today.planSettled';
@@ -99,6 +78,13 @@ class SettingsRepository {
   Future<void> setDisplayName(String name) =>
       _prefs.setString(_kDisplayName, name.trim());
 
+  /// The user's legal name as their bank writes it into transfer notes, masked
+  /// out of bank alerts. Empty when unset.
+  String get bankAccountName => _prefs.getString(_kBankAccountName) ?? '';
+
+  Future<void> setBankAccountName(String name) =>
+      _prefs.setString(_kBankAccountName, name.trim());
+
   // --- Notification preferences -------------------------------------------
 
   /// Daily ritual reminder nudges. Defaults on.
@@ -108,8 +94,7 @@ class SettingsRepository {
       _prefs.setBool(_kRitualReminders, enabled);
 
   /// Time of day for the daily ritual reminder. Stored as minutes-since-
-  /// midnight (matching the int-minutes style used by [syncCadence]); defaults
-  /// to [kDefaultReminderTime] (09:00) when unset.
+  /// midnight; defaults to [kDefaultReminderTime] (09:00) when unset.
   TimeOfDay get reminderTime {
     final minutes = _prefs.getInt(_kReminderTime);
     if (minutes == null) return kDefaultReminderTime;
@@ -148,31 +133,6 @@ class SettingsRepository {
 
   Future<void> setSpikeAlertMonth(String month) =>
       _prefs.setString(_kSpikeAlertMonth, month);
-
-  // --- Email sync preferences ---------------------------------------------
-
-  /// Background email-sync cadence. Defaults to [SyncCadence.every15min].
-  SyncCadence get syncCadence {
-    final minutes = _prefs.getInt(_kSyncCadence);
-    if (minutes == null) return SyncCadence.every15min;
-    return SyncCadence.fromMinutes(minutes);
-  }
-
-  Future<void> setSyncCadence(SyncCadence cadence) =>
-      _prefs.setInt(_kSyncCadence, cadence.minutes);
-
-  /// Notify when a new receipt is detected during sync. Defaults off.
-  bool get importNotifications =>
-      _prefs.getBool(_kImportNotifications) ?? false;
-
-  Future<void> setImportNotifications(bool enabled) =>
-      _prefs.setBool(_kImportNotifications, enabled);
-
-  /// Let Pal auto-categorize imported receipts. Defaults on.
-  bool get autoCategorize => _prefs.getBool(_kAutoCategorize) ?? true;
-
-  Future<void> setAutoCategorize(bool enabled) =>
-      _prefs.setBool(_kAutoCategorize, enabled);
 
   // --- Pal findings -------------------------------------------------------
 

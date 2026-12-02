@@ -91,6 +91,8 @@ class _SequencedPalService implements PalService {
   Future<PalMemoryDigest> clearMemory() async => const PalMemoryDigest();
   @override
   Future<List<PalSuggestion>> suggestions(SuggestionSurface surface) async => const [];
+  @override
+  Future<List<BankVerdict>> decideBankCapture(BankCaptureContext context) async => const [];
 }
 
 Widget _wrap(Widget child) {

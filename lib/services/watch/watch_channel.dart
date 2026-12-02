@@ -67,6 +67,15 @@ abstract final class WatchKeys {
   static const phaseDone = 'done';
   static const phaseEnded = 'ended';
   static const phaseNone = 'none';
+
+  // Shortcuts -> phone: a `bank` capture carries the action's capture `id`, the
+  // notification `text` and when it was captured (`date`, epoch ms). The reply
+  // is a `bank` with one display `line` per transaction, or `error` to retry.
+  // The Swift side spells these in `OpalAppIntents.swift`.
+  static const bank = 'bank';
+  static const id = 'id';
+  static const date = 'date';
+  static const line = 'line';
 }
 
 /// A reply to the Watch, display-ready.
@@ -96,10 +105,14 @@ const watchChannel = MethodChannel('opal/watch');
 /// Only the app engine passes [workout]: the session lives in its memory. The
 /// relay never sends a workout message to the headless engine, which would
 /// answer that no workout is running.
+///
+/// Both engines pass [bank], which captures a bank notification the Shortcuts
+/// action handed to the relay. It is followed up like a log.
 Future<void> bindWatchChannel({
   required Future<WatchReply> Function(String text) log,
   required Future<WatchReply> Function(Object? token) undo,
   Future<WatchReply> Function(Map<Object?, Object?> message)? workout,
+  Future<WatchReply> Function(Map<Object?, Object?> message)? bank,
   Future<void> Function()? afterChange,
   void Function()? onChanged,
   MethodChannel channel = watchChannel,
@@ -118,8 +131,8 @@ Future<void> bindWatchChannel({
           debugPrint('opal/watch workout failed: $e\n$s');
           return {WatchKeys.error: _phoneFailed};
         }
-      case WatchKeys.log || WatchKeys.undo:
-        final reply = await _handle(call, log, undo);
+      case WatchKeys.log || WatchKeys.undo || WatchKeys.bank:
+        final reply = await _handle(call, log, undo, bank);
         if (afterChange != null) {
           // a timer, not a microtask: the reply must reach the relay before
           // `idle` does, or the relay sees idle while the request is pending
@@ -141,13 +154,19 @@ Future<WatchReply> _handle(
   MethodCall call,
   Future<WatchReply> Function(String text) log,
   Future<WatchReply> Function(Object? token) undo,
+  Future<WatchReply> Function(Map<Object?, Object?> message)? bank,
 ) async {
   final args = call.arguments;
   final message = args is Map ? args : const {};
   try {
-    if (call.method == WatchKeys.log) {
-      final text = message[WatchKeys.text];
-      return await log(text is String ? text : '');
+    switch (call.method) {
+      case WatchKeys.log:
+        final text = message[WatchKeys.text];
+        return await log(text is String ? text : '');
+      case WatchKeys.bank:
+        // an error reply makes the action queue the capture for the app engine
+        if (bank == null) return {WatchKeys.error: _phoneFailed};
+        return await bank(message);
     }
     return await undo(message[WatchKeys.undo]);
   } catch (e, s) {

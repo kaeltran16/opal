@@ -292,6 +292,54 @@ final class PalNoteRepositoryProvider
 
 String _$palNoteRepositoryHash() => r'f7c9c696e41eab9b1c9c6f09ade16e3cb7e18478';
 
+@ProviderFor(bankCaptureRepository)
+const bankCaptureRepositoryProvider = BankCaptureRepositoryProvider._();
+
+final class BankCaptureRepositoryProvider
+    extends
+        $FunctionalProvider<
+          BankCaptureRepository,
+          BankCaptureRepository,
+          BankCaptureRepository
+        >
+    with $Provider<BankCaptureRepository> {
+  const BankCaptureRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankCaptureRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankCaptureRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<BankCaptureRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BankCaptureRepository create(Ref ref) {
+    return bankCaptureRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BankCaptureRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BankCaptureRepository>(value),
+    );
+  }
+}
+
+String _$bankCaptureRepositoryHash() =>
+    r'374ceb25891a12f16244cd3abef02f18d60e578e';
+
 @ProviderFor(routineRepository)
 const routineRepositoryProvider = RoutineRepositoryProvider._();
 
@@ -849,6 +897,129 @@ final class AllEntriesStreamProvider
 
 String _$allEntriesStreamHash() => r'8380611d01422abee4909f49895633e494bb5687';
 
+/// Bank skips still in the list, newest first (Bank capture).
+
+@ProviderFor(bankSkipped)
+const bankSkippedProvider = BankSkippedProvider._();
+
+/// Bank skips still in the list, newest first (Bank capture).
+
+final class BankSkippedProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<BankCapture>>,
+          List<BankCapture>,
+          Stream<List<BankCapture>>
+        >
+    with
+        $FutureModifier<List<BankCapture>>,
+        $StreamProvider<List<BankCapture>> {
+  /// Bank skips still in the list, newest first (Bank capture).
+  const BankSkippedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankSkippedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankSkippedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<BankCapture>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<BankCapture>> create(Ref ref) {
+    return bankSkipped(ref);
+  }
+}
+
+String _$bankSkippedHash() => r'cde6f0e5d2b3080e90e23d6135934a53a2fefcb2';
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+
+@ProviderFor(bankUnseenSkipped)
+const bankUnseenSkippedProvider = BankUnseenSkippedProvider._();
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+
+final class BankUnseenSkippedProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// How many listed bank skips nobody has looked at (Today's card, You's row).
+  const BankUnseenSkippedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankUnseenSkippedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankUnseenSkippedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return bankUnseenSkipped(ref);
+  }
+}
+
+String _$bankUnseenSkippedHash() => r'2a4d3519e926e7a5bffb61846fb665cae3c3652b';
+
+/// When the last bank alert was captured, or null before the first.
+
+@ProviderFor(bankLastCapture)
+const bankLastCaptureProvider = BankLastCaptureProvider._();
+
+/// When the last bank alert was captured, or null before the first.
+
+final class BankLastCaptureProvider
+    extends
+        $FunctionalProvider<AsyncValue<DateTime?>, DateTime?, Stream<DateTime?>>
+    with $FutureModifier<DateTime?>, $StreamProvider<DateTime?> {
+  /// When the last bank alert was captured, or null before the first.
+  const BankLastCaptureProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankLastCaptureProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankLastCaptureHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<DateTime?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<DateTime?> create(Ref ref) {
+    return bankLastCapture(ref);
+  }
+}
+
+String _$bankLastCaptureHash() => r'b87af0b9695cd7459c31127cf0f6e2c5df6b8c89';
+
 @ProviderFor(settingsRepository)
 const settingsRepositoryProvider = SettingsRepositoryProvider._();
 
@@ -989,75 +1160,6 @@ final class HealthServiceProvider
 }
 
 String _$healthServiceHash() => r'118c2a7b7150cfc4df4ae64b8c09ac0e6d848c50';
-
-/// Native on-device IMAP sync (migration phase 4B) when `PAL_BASE_URL` is set;
-/// [MockEmailSyncService] otherwise (tests, backend-less preview).
-///
-/// Web gets [UnavailableEmailSyncService]: browsers cannot open the raw TCP
-/// socket IMAP needs, and the app password stays on-device by design rather
-/// than being proxied. The Worker only ever receives sanitized candidates, so
-/// it shares the proxy's http client + device-token store with [palService].
-
-@ProviderFor(emailSyncService)
-const emailSyncServiceProvider = EmailSyncServiceProvider._();
-
-/// Native on-device IMAP sync (migration phase 4B) when `PAL_BASE_URL` is set;
-/// [MockEmailSyncService] otherwise (tests, backend-less preview).
-///
-/// Web gets [UnavailableEmailSyncService]: browsers cannot open the raw TCP
-/// socket IMAP needs, and the app password stays on-device by design rather
-/// than being proxied. The Worker only ever receives sanitized candidates, so
-/// it shares the proxy's http client + device-token store with [palService].
-
-final class EmailSyncServiceProvider
-    extends
-        $FunctionalProvider<
-          EmailSyncService,
-          EmailSyncService,
-          EmailSyncService
-        >
-    with $Provider<EmailSyncService> {
-  /// Native on-device IMAP sync (migration phase 4B) when `PAL_BASE_URL` is set;
-  /// [MockEmailSyncService] otherwise (tests, backend-less preview).
-  ///
-  /// Web gets [UnavailableEmailSyncService]: browsers cannot open the raw TCP
-  /// socket IMAP needs, and the app password stays on-device by design rather
-  /// than being proxied. The Worker only ever receives sanitized candidates, so
-  /// it shares the proxy's http client + device-token store with [palService].
-  const EmailSyncServiceProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'emailSyncServiceProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$emailSyncServiceHash();
-
-  @$internal
-  @override
-  $ProviderElement<EmailSyncService> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  EmailSyncService create(Ref ref) {
-    return emailSyncService(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(EmailSyncService value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<EmailSyncService>(value),
-    );
-  }
-}
-
-String _$emailSyncServiceHash() => r'8a092f9f8618e75942374f47247d1797394ff224';
 
 /// Real `flutter_local_notifications` on iOS (U27); no-op elsewhere. Requires
 /// the timezone DB to be initialized in `main()` before any [schedule] call.

@@ -5,7 +5,9 @@
 //  Hands a Watch log, undo or workout command to Dart over the `opal/watch`
 //  MethodChannel and sends Dart's reply back to the Watch; the Dart end is
 //  `bindWatchChannel`. Dart's own workout calls on the channel (start the
-//  Watch workout, push a snapshot, end it) go on to OpalWatchSession.
+//  Watch workout, push a snapshot, end it) go on to OpalWatchSession. A `bank`
+//  capture from CaptureBankNotificationIntent is forwarded like a log; Dart
+//  drains the captures that failed with `bankQueue` and `bankDone`.
 //
 //  Which engine: the app's own while it exists, so only one engine opens the
 //  database. When a message wakes the app with no scene (so no app engine), a
@@ -113,6 +115,14 @@ final class OpalWatchRelay {
         self.stopHeadlessIfIdle(endpoint)
       case "startWorkout", "pushWorkout", "endWorkout":
         return OpalWatchSession.shared.handleWorkoutCall(call, result: result)
+      case "bankQueue":
+        return result(OpalBankQueue.items())
+      case "bankDone":
+        guard let id = (call.arguments as? [String: Any])?[OpalBankMessage.idKey] as? String else {
+          NSLog("OpalWatchRelay: bankDone without an id: %@", String(describing: call.arguments))
+          return result(FlutterError(code: "bad-args", message: "bankDone needs an id", details: nil))
+        }
+        OpalBankQueue.remove(id: id)
       default:
         return result(FlutterMethodNotImplemented)
       }

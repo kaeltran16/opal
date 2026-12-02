@@ -72,6 +72,10 @@ PalNoteRepository palNoteRepository(Ref ref) =>
     PalNoteRepository(ref.watch(loopDatabaseProvider));
 
 @Riverpod(keepAlive: true)
+BankCaptureRepository bankCaptureRepository(Ref ref) =>
+    BankCaptureRepository(ref.watch(loopDatabaseProvider));
+
+@Riverpod(keepAlive: true)
 RoutineRepository routineRepository(Ref ref) =>
     RoutineRepository(ref.watch(loopDatabaseProvider));
 
@@ -132,6 +136,21 @@ Stream<List<Workout>> workoutsStream(Ref ref) =>
 @riverpod
 Stream<List<Entry>> allEntriesStream(Ref ref) =>
     ref.watch(entryRepositoryProvider).watchAll();
+
+/// Bank skips still in the list, newest first (Bank capture).
+@riverpod
+Stream<List<BankCapture>> bankSkipped(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchSkipped(clock.now());
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+@riverpod
+Stream<int> bankUnseenSkipped(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchUnseenSkipped(clock.now());
+
+/// When the last bank alert was captured, or null before the first.
+@riverpod
+Stream<DateTime?> bankLastCapture(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchLastCapture();
 
 @Riverpod(keepAlive: true)
 SettingsRepository settingsRepository(Ref ref) =>
@@ -448,44 +467,6 @@ HealthService healthService(Ref ref) {
     return HealthKitHealthService();
   }
   return const MockHealthService();
-}
-
-/// Native on-device IMAP sync (migration phase 4B) when `PAL_BASE_URL` is set;
-/// [MockEmailSyncService] otherwise (tests, backend-less preview).
-///
-/// Web gets [UnavailableEmailSyncService]: browsers cannot open the raw TCP
-/// socket IMAP needs, and the app password stays on-device by design rather
-/// than being proxied. The Worker only ever receives sanitized candidates, so
-/// it shares the proxy's http client + device-token store with [palService].
-@Riverpod(keepAlive: true)
-EmailSyncService emailSyncService(Ref ref) {
-  if (!isEmailSyncAvailable) {
-    final service = UnavailableEmailSyncService();
-    ref.onDispose(service.dispose);
-    return service;
-  }
-
-  if (_palBaseUrl.isEmpty) {
-    final service = MockEmailSyncService();
-    ref.onDispose(service.dispose);
-    return service;
-  }
-
-  final httpClient = _HttpClientHolder.instance;
-  final tokens = TokenProvider(
-    token: () => _deviceTokens(httpClient).token(),
-    clear: () => _deviceTokens(httpClient).clear(),
-  );
-  final service = NativeEmailSyncService(
-    baseUrl: _palBaseUrl,
-    httpClient: httpClient,
-    mailbox: createMailboxClient(),
-    tokens: tokens,
-    secure: const FlutterTokenSecureStore(),
-    prefs: ref.watch(sharedPreferencesProvider),
-  );
-  ref.onDispose(service.dispose);
-  return service;
 }
 
 /// Real `flutter_local_notifications` on iOS (U27); no-op elsewhere. Requires

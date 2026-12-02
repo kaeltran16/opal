@@ -24,9 +24,11 @@ enum EntryType {
 /// Where an [Entry] originated.
 enum EntrySource {
   manual('manual'),
+  // nothing writes it since email sync was removed; stored entries still load.
   email('email'),
   health('health'),
-  nlParsed('nlParsed');
+  nlParsed('nlParsed'),
+  bank('bank');
 
   const EntrySource(this.wire);
 
@@ -92,37 +94,6 @@ enum NoteKind {
   final String dotColorKey;
 
   static NoteKind fromWire(String wire) =>
-      values.firstWhere((e) => e.wire == wire);
-}
-
-/// Email provider for an [EmailAccount].
-enum Provider {
-  gmail('gmail'),
-  outlook('outlook'),
-  other('other');
-
-  const Provider(this.wire);
-
-  final String wire;
-
-  static Provider fromWire(String wire) =>
-      values.firstWhere((e) => e.wire == wire);
-}
-
-/// Staged status of an email sync job (drives the dashboard status line).
-enum SyncStatus {
-  idle('idle'),
-  scanning('scanning'),
-  filtering('filtering'),
-  categorizing('categorizing'),
-  upToDate('upToDate'),
-  error('error');
-
-  const SyncStatus(this.wire);
-
-  final String wire;
-
-  static SyncStatus fromWire(String wire) =>
       values.firstWhere((e) => e.wire == wire);
 }
 

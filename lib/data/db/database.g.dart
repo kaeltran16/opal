@@ -8716,6 +8716,770 @@ class SavedFoodsCompanion extends UpdateCompanion<SavedFoodRow> {
   }
 }
 
+class $BankCapturesTable extends BankCaptures
+    with TableInfo<$BankCapturesTable, BankCaptureRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankCapturesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _captureIdMeta = const VerificationMeta(
+    'captureId',
+  );
+  @override
+  late final GeneratedColumn<String> captureId = GeneratedColumn<String>(
+    'capture_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _capturedAtMeta = const VerificationMeta(
+    'capturedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> capturedAt = GeneratedColumn<DateTime>(
+    'captured_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isAddMeta = const VerificationMeta('isAdd');
+  @override
+  late final GeneratedColumn<bool> isAdd = GeneratedColumn<bool>(
+    'is_add',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_add" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _counterpartyMeta = const VerificationMeta(
+    'counterparty',
+  );
+  @override
+  late final GeneratedColumn<String> counterparty = GeneratedColumn<String>(
+    'counterparty',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seenMeta = const VerificationMeta('seen');
+  @override
+  late final GeneratedColumn<bool> seen = GeneratedColumn<bool>(
+    'seen',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("seen" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    captureId,
+    capturedAt,
+    body,
+    isAdd,
+    reason,
+    title,
+    amount,
+    category,
+    occurredAt,
+    counterparty,
+    entryId,
+    seen,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_captures';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankCaptureRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('capture_id')) {
+      context.handle(
+        _captureIdMeta,
+        captureId.isAcceptableOrUnknown(data['capture_id']!, _captureIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_captureIdMeta);
+    }
+    if (data.containsKey('captured_at')) {
+      context.handle(
+        _capturedAtMeta,
+        capturedAt.isAcceptableOrUnknown(data['captured_at']!, _capturedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_capturedAtMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('is_add')) {
+      context.handle(
+        _isAddMeta,
+        isAdd.isAcceptableOrUnknown(data['is_add']!, _isAddMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isAddMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('counterparty')) {
+      context.handle(
+        _counterpartyMeta,
+        counterparty.isAcceptableOrUnknown(
+          data['counterparty']!,
+          _counterpartyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    }
+    if (data.containsKey('seen')) {
+      context.handle(
+        _seenMeta,
+        seen.isAcceptableOrUnknown(data['seen']!, _seenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankCaptureRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankCaptureRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      captureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}capture_id'],
+      )!,
+      capturedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}captured_at'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      isAdd: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_add'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      counterparty: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty'],
+      ),
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      ),
+      seen: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}seen'],
+      )!,
+    );
+  }
+
+  @override
+  $BankCapturesTable createAlias(String alias) {
+    return $BankCapturesTable(attachedDatabase, alias);
+  }
+}
+
+class BankCaptureRow extends DataClass implements Insertable<BankCaptureRow> {
+  final String id;
+
+  /// Shared by every verdict of one capture (made by the Shortcuts action).
+  final String captureId;
+  final DateTime capturedAt;
+
+  /// The redacted text Pal saw.
+  final String body;
+  final bool isAdd;
+  final String? reason;
+  final String title;
+
+  /// Signed: negative = expense, positive = income. Null when unreadable.
+  final double? amount;
+  final String? category;
+  final DateTime occurredAt;
+  final String? counterparty;
+  final String? entryId;
+  final bool seen;
+  const BankCaptureRow({
+    required this.id,
+    required this.captureId,
+    required this.capturedAt,
+    required this.body,
+    required this.isAdd,
+    this.reason,
+    required this.title,
+    this.amount,
+    this.category,
+    required this.occurredAt,
+    this.counterparty,
+    this.entryId,
+    required this.seen,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['capture_id'] = Variable<String>(captureId);
+    map['captured_at'] = Variable<DateTime>(capturedAt);
+    map['body'] = Variable<String>(body);
+    map['is_add'] = Variable<bool>(isAdd);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<double>(amount);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    if (!nullToAbsent || counterparty != null) {
+      map['counterparty'] = Variable<String>(counterparty);
+    }
+    if (!nullToAbsent || entryId != null) {
+      map['entry_id'] = Variable<String>(entryId);
+    }
+    map['seen'] = Variable<bool>(seen);
+    return map;
+  }
+
+  BankCapturesCompanion toCompanion(bool nullToAbsent) {
+    return BankCapturesCompanion(
+      id: Value(id),
+      captureId: Value(captureId),
+      capturedAt: Value(capturedAt),
+      body: Value(body),
+      isAdd: Value(isAdd),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      title: Value(title),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      occurredAt: Value(occurredAt),
+      counterparty: counterparty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(counterparty),
+      entryId: entryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entryId),
+      seen: Value(seen),
+    );
+  }
+
+  factory BankCaptureRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankCaptureRow(
+      id: serializer.fromJson<String>(json['id']),
+      captureId: serializer.fromJson<String>(json['captureId']),
+      capturedAt: serializer.fromJson<DateTime>(json['capturedAt']),
+      body: serializer.fromJson<String>(json['body']),
+      isAdd: serializer.fromJson<bool>(json['isAdd']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      title: serializer.fromJson<String>(json['title']),
+      amount: serializer.fromJson<double?>(json['amount']),
+      category: serializer.fromJson<String?>(json['category']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      counterparty: serializer.fromJson<String?>(json['counterparty']),
+      entryId: serializer.fromJson<String?>(json['entryId']),
+      seen: serializer.fromJson<bool>(json['seen']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'captureId': serializer.toJson<String>(captureId),
+      'capturedAt': serializer.toJson<DateTime>(capturedAt),
+      'body': serializer.toJson<String>(body),
+      'isAdd': serializer.toJson<bool>(isAdd),
+      'reason': serializer.toJson<String?>(reason),
+      'title': serializer.toJson<String>(title),
+      'amount': serializer.toJson<double?>(amount),
+      'category': serializer.toJson<String?>(category),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'counterparty': serializer.toJson<String?>(counterparty),
+      'entryId': serializer.toJson<String?>(entryId),
+      'seen': serializer.toJson<bool>(seen),
+    };
+  }
+
+  BankCaptureRow copyWith({
+    String? id,
+    String? captureId,
+    DateTime? capturedAt,
+    String? body,
+    bool? isAdd,
+    Value<String?> reason = const Value.absent(),
+    String? title,
+    Value<double?> amount = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    DateTime? occurredAt,
+    Value<String?> counterparty = const Value.absent(),
+    Value<String?> entryId = const Value.absent(),
+    bool? seen,
+  }) => BankCaptureRow(
+    id: id ?? this.id,
+    captureId: captureId ?? this.captureId,
+    capturedAt: capturedAt ?? this.capturedAt,
+    body: body ?? this.body,
+    isAdd: isAdd ?? this.isAdd,
+    reason: reason.present ? reason.value : this.reason,
+    title: title ?? this.title,
+    amount: amount.present ? amount.value : this.amount,
+    category: category.present ? category.value : this.category,
+    occurredAt: occurredAt ?? this.occurredAt,
+    counterparty: counterparty.present ? counterparty.value : this.counterparty,
+    entryId: entryId.present ? entryId.value : this.entryId,
+    seen: seen ?? this.seen,
+  );
+  BankCaptureRow copyWithCompanion(BankCapturesCompanion data) {
+    return BankCaptureRow(
+      id: data.id.present ? data.id.value : this.id,
+      captureId: data.captureId.present ? data.captureId.value : this.captureId,
+      capturedAt: data.capturedAt.present
+          ? data.capturedAt.value
+          : this.capturedAt,
+      body: data.body.present ? data.body.value : this.body,
+      isAdd: data.isAdd.present ? data.isAdd.value : this.isAdd,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      title: data.title.present ? data.title.value : this.title,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      category: data.category.present ? data.category.value : this.category,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      counterparty: data.counterparty.present
+          ? data.counterparty.value
+          : this.counterparty,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      seen: data.seen.present ? data.seen.value : this.seen,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankCaptureRow(')
+          ..write('id: $id, ')
+          ..write('captureId: $captureId, ')
+          ..write('capturedAt: $capturedAt, ')
+          ..write('body: $body, ')
+          ..write('isAdd: $isAdd, ')
+          ..write('reason: $reason, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('category: $category, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('counterparty: $counterparty, ')
+          ..write('entryId: $entryId, ')
+          ..write('seen: $seen')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    captureId,
+    capturedAt,
+    body,
+    isAdd,
+    reason,
+    title,
+    amount,
+    category,
+    occurredAt,
+    counterparty,
+    entryId,
+    seen,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankCaptureRow &&
+          other.id == this.id &&
+          other.captureId == this.captureId &&
+          other.capturedAt == this.capturedAt &&
+          other.body == this.body &&
+          other.isAdd == this.isAdd &&
+          other.reason == this.reason &&
+          other.title == this.title &&
+          other.amount == this.amount &&
+          other.category == this.category &&
+          other.occurredAt == this.occurredAt &&
+          other.counterparty == this.counterparty &&
+          other.entryId == this.entryId &&
+          other.seen == this.seen);
+}
+
+class BankCapturesCompanion extends UpdateCompanion<BankCaptureRow> {
+  final Value<String> id;
+  final Value<String> captureId;
+  final Value<DateTime> capturedAt;
+  final Value<String> body;
+  final Value<bool> isAdd;
+  final Value<String?> reason;
+  final Value<String> title;
+  final Value<double?> amount;
+  final Value<String?> category;
+  final Value<DateTime> occurredAt;
+  final Value<String?> counterparty;
+  final Value<String?> entryId;
+  final Value<bool> seen;
+  final Value<int> rowid;
+  const BankCapturesCompanion({
+    this.id = const Value.absent(),
+    this.captureId = const Value.absent(),
+    this.capturedAt = const Value.absent(),
+    this.body = const Value.absent(),
+    this.isAdd = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.title = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.category = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.counterparty = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.seen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankCapturesCompanion.insert({
+    required String id,
+    required String captureId,
+    required DateTime capturedAt,
+    required String body,
+    required bool isAdd,
+    this.reason = const Value.absent(),
+    required String title,
+    this.amount = const Value.absent(),
+    this.category = const Value.absent(),
+    required DateTime occurredAt,
+    this.counterparty = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.seen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       captureId = Value(captureId),
+       capturedAt = Value(capturedAt),
+       body = Value(body),
+       isAdd = Value(isAdd),
+       title = Value(title),
+       occurredAt = Value(occurredAt);
+  static Insertable<BankCaptureRow> custom({
+    Expression<String>? id,
+    Expression<String>? captureId,
+    Expression<DateTime>? capturedAt,
+    Expression<String>? body,
+    Expression<bool>? isAdd,
+    Expression<String>? reason,
+    Expression<String>? title,
+    Expression<double>? amount,
+    Expression<String>? category,
+    Expression<DateTime>? occurredAt,
+    Expression<String>? counterparty,
+    Expression<String>? entryId,
+    Expression<bool>? seen,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (captureId != null) 'capture_id': captureId,
+      if (capturedAt != null) 'captured_at': capturedAt,
+      if (body != null) 'body': body,
+      if (isAdd != null) 'is_add': isAdd,
+      if (reason != null) 'reason': reason,
+      if (title != null) 'title': title,
+      if (amount != null) 'amount': amount,
+      if (category != null) 'category': category,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (counterparty != null) 'counterparty': counterparty,
+      if (entryId != null) 'entry_id': entryId,
+      if (seen != null) 'seen': seen,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankCapturesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? captureId,
+    Value<DateTime>? capturedAt,
+    Value<String>? body,
+    Value<bool>? isAdd,
+    Value<String?>? reason,
+    Value<String>? title,
+    Value<double?>? amount,
+    Value<String?>? category,
+    Value<DateTime>? occurredAt,
+    Value<String?>? counterparty,
+    Value<String?>? entryId,
+    Value<bool>? seen,
+    Value<int>? rowid,
+  }) {
+    return BankCapturesCompanion(
+      id: id ?? this.id,
+      captureId: captureId ?? this.captureId,
+      capturedAt: capturedAt ?? this.capturedAt,
+      body: body ?? this.body,
+      isAdd: isAdd ?? this.isAdd,
+      reason: reason ?? this.reason,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      category: category ?? this.category,
+      occurredAt: occurredAt ?? this.occurredAt,
+      counterparty: counterparty ?? this.counterparty,
+      entryId: entryId ?? this.entryId,
+      seen: seen ?? this.seen,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (captureId.present) {
+      map['capture_id'] = Variable<String>(captureId.value);
+    }
+    if (capturedAt.present) {
+      map['captured_at'] = Variable<DateTime>(capturedAt.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (isAdd.present) {
+      map['is_add'] = Variable<bool>(isAdd.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (counterparty.present) {
+      map['counterparty'] = Variable<String>(counterparty.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (seen.present) {
+      map['seen'] = Variable<bool>(seen.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankCapturesCompanion(')
+          ..write('id: $id, ')
+          ..write('captureId: $captureId, ')
+          ..write('capturedAt: $capturedAt, ')
+          ..write('body: $body, ')
+          ..write('isAdd: $isAdd, ')
+          ..write('reason: $reason, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('category: $category, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('counterparty: $counterparty, ')
+          ..write('entryId: $entryId, ')
+          ..write('seen: $seen, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LoopDatabase extends GeneratedDatabase {
   _$LoopDatabase(QueryExecutor e) : super(e);
   $LoopDatabaseManager get managers => $LoopDatabaseManager(this);
@@ -8740,6 +9504,7 @@ abstract class _$LoopDatabase extends GeneratedDatabase {
   late final $SleepNightsTable sleepNights = $SleepNightsTable(this);
   late final $MoodCheckinsTable moodCheckins = $MoodCheckinsTable(this);
   late final $SavedFoodsTable savedFoods = $SavedFoodsTable(this);
+  late final $BankCapturesTable bankCaptures = $BankCapturesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8762,6 +9527,7 @@ abstract class _$LoopDatabase extends GeneratedDatabase {
     sleepNights,
     moodCheckins,
     savedFoods,
+    bankCaptures,
   ];
 }
 
@@ -13188,6 +13954,364 @@ typedef $$SavedFoodsTableProcessedTableManager =
       SavedFoodRow,
       PrefetchHooks Function()
     >;
+typedef $$BankCapturesTableCreateCompanionBuilder =
+    BankCapturesCompanion Function({
+      required String id,
+      required String captureId,
+      required DateTime capturedAt,
+      required String body,
+      required bool isAdd,
+      Value<String?> reason,
+      required String title,
+      Value<double?> amount,
+      Value<String?> category,
+      required DateTime occurredAt,
+      Value<String?> counterparty,
+      Value<String?> entryId,
+      Value<bool> seen,
+      Value<int> rowid,
+    });
+typedef $$BankCapturesTableUpdateCompanionBuilder =
+    BankCapturesCompanion Function({
+      Value<String> id,
+      Value<String> captureId,
+      Value<DateTime> capturedAt,
+      Value<String> body,
+      Value<bool> isAdd,
+      Value<String?> reason,
+      Value<String> title,
+      Value<double?> amount,
+      Value<String?> category,
+      Value<DateTime> occurredAt,
+      Value<String?> counterparty,
+      Value<String?> entryId,
+      Value<bool> seen,
+      Value<int> rowid,
+    });
+
+class $$BankCapturesTableFilterComposer
+    extends Composer<_$LoopDatabase, $BankCapturesTable> {
+  $$BankCapturesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get captureId => $composableBuilder(
+    column: $table.captureId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isAdd => $composableBuilder(
+    column: $table.isAdd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get counterparty => $composableBuilder(
+    column: $table.counterparty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get seen => $composableBuilder(
+    column: $table.seen,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankCapturesTableOrderingComposer
+    extends Composer<_$LoopDatabase, $BankCapturesTable> {
+  $$BankCapturesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get captureId => $composableBuilder(
+    column: $table.captureId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isAdd => $composableBuilder(
+    column: $table.isAdd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get counterparty => $composableBuilder(
+    column: $table.counterparty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get seen => $composableBuilder(
+    column: $table.seen,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankCapturesTableAnnotationComposer
+    extends Composer<_$LoopDatabase, $BankCapturesTable> {
+  $$BankCapturesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get captureId =>
+      $composableBuilder(column: $table.captureId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get capturedAt => $composableBuilder(
+    column: $table.capturedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<bool> get isAdd =>
+      $composableBuilder(column: $table.isAdd, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get counterparty => $composableBuilder(
+    column: $table.counterparty,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<bool> get seen =>
+      $composableBuilder(column: $table.seen, builder: (column) => column);
+}
+
+class $$BankCapturesTableTableManager
+    extends
+        RootTableManager<
+          _$LoopDatabase,
+          $BankCapturesTable,
+          BankCaptureRow,
+          $$BankCapturesTableFilterComposer,
+          $$BankCapturesTableOrderingComposer,
+          $$BankCapturesTableAnnotationComposer,
+          $$BankCapturesTableCreateCompanionBuilder,
+          $$BankCapturesTableUpdateCompanionBuilder,
+          (
+            BankCaptureRow,
+            BaseReferences<_$LoopDatabase, $BankCapturesTable, BankCaptureRow>,
+          ),
+          BankCaptureRow,
+          PrefetchHooks Function()
+        > {
+  $$BankCapturesTableTableManager(_$LoopDatabase db, $BankCapturesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankCapturesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankCapturesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankCapturesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> captureId = const Value.absent(),
+                Value<DateTime> capturedAt = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<bool> isAdd = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String?> counterparty = const Value.absent(),
+                Value<String?> entryId = const Value.absent(),
+                Value<bool> seen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankCapturesCompanion(
+                id: id,
+                captureId: captureId,
+                capturedAt: capturedAt,
+                body: body,
+                isAdd: isAdd,
+                reason: reason,
+                title: title,
+                amount: amount,
+                category: category,
+                occurredAt: occurredAt,
+                counterparty: counterparty,
+                entryId: entryId,
+                seen: seen,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String captureId,
+                required DateTime capturedAt,
+                required String body,
+                required bool isAdd,
+                Value<String?> reason = const Value.absent(),
+                required String title,
+                Value<double?> amount = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                required DateTime occurredAt,
+                Value<String?> counterparty = const Value.absent(),
+                Value<String?> entryId = const Value.absent(),
+                Value<bool> seen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankCapturesCompanion.insert(
+                id: id,
+                captureId: captureId,
+                capturedAt: capturedAt,
+                body: body,
+                isAdd: isAdd,
+                reason: reason,
+                title: title,
+                amount: amount,
+                category: category,
+                occurredAt: occurredAt,
+                counterparty: counterparty,
+                entryId: entryId,
+                seen: seen,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankCapturesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LoopDatabase,
+      $BankCapturesTable,
+      BankCaptureRow,
+      $$BankCapturesTableFilterComposer,
+      $$BankCapturesTableOrderingComposer,
+      $$BankCapturesTableAnnotationComposer,
+      $$BankCapturesTableCreateCompanionBuilder,
+      $$BankCapturesTableUpdateCompanionBuilder,
+      (
+        BankCaptureRow,
+        BaseReferences<_$LoopDatabase, $BankCapturesTable, BankCaptureRow>,
+      ),
+      BankCaptureRow,
+      PrefetchHooks Function()
+    >;
 
 class $LoopDatabaseManager {
   final _$LoopDatabase _db;
@@ -13226,4 +14350,6 @@ class $LoopDatabaseManager {
       $$MoodCheckinsTableTableManager(_db, _db.moodCheckins);
   $$SavedFoodsTableTableManager get savedFoods =>
       $$SavedFoodsTableTableManager(_db, _db.savedFoods);
+  $$BankCapturesTableTableManager get bankCaptures =>
+      $$BankCapturesTableTableManager(_db, _db.bankCaptures);
 }

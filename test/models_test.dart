@@ -196,29 +196,6 @@ void main() {
     });
   });
 
-  group('EmailAccount', () {
-    const account = EmailAccount(
-      address: 'hello@example.com',
-      provider: Provider.gmail,
-      appPasswordRef: 'keychain://abc',
-      senderFilters: ['amazon.com', 'uber.com'],
-    );
-
-    test('defaults', () {
-      expect(account.imapHost, 'imap.gmail.com');
-      expect(account.imapPort, 993);
-      expect(account.autoSyncInterval, 15);
-      expect(account.lastSyncedAt, isNull);
-    });
-
-    test('copyWith and equality with list field', () {
-      final synced = account.copyWith(lastSyncedAt: DateTime(2026, 6, 9));
-      expect(synced.lastSyncedAt, DateTime(2026, 6, 9));
-      expect(synced.copyWith(), synced);
-      expect(synced, isNot(account));
-    });
-  });
-
   group('Exercise / ExercisePR', () {
     const exercise = Exercise(
       id: 'x1',
@@ -248,12 +225,12 @@ void main() {
     test('wire round-trips', () {
       expect(EntryType.fromWire('rituals'), EntryType.rituals);
       expect(EntrySource.fromWire('nlParsed'), EntrySource.nlParsed);
+      expect(EntrySource.fromWire('bank'), EntrySource.bank);
       expect(RoutineTag.fromWire('cardio'), RoutineTag.cardio);
       expect(RitualTone.fromWire('evening'), RitualTone.evening);
       expect(NoteKind.fromWire('spotted'), NoteKind.spotted);
-      expect(Provider.fromWire('outlook'), Provider.outlook);
-      expect(SyncStatus.fromWire('upToDate'), SyncStatus.upToDate);
-      expect(SyncStatus.error.wire, 'error');
+      // entries stored by the removed email sync still load.
+      expect(EntrySource.fromWire('email'), EntrySource.email);
     });
   });
 }

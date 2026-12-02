@@ -12,12 +12,15 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'app.dart';
+import 'controllers/bank_capture.dart';
 import 'controllers/providers.dart';
 import 'controllers/today_controller.dart';
 import 'controllers/watch_log.dart';
 import 'controllers/watch_workout.dart';
 import 'controllers/widget_sync_controller.dart';
+import 'data/db/database.dart';
 import 'data/seed/seeder.dart';
+import 'services/pal/device_token_store.dart';
 import 'services/services.dart' show bindWatchChannel;
 
 /// When true (set via `--dart-define=SEED_DATA=true`, e.g. the "dev (seeded)"
@@ -47,6 +50,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  unawaited(clearRemovedEmailSync(prefs, const FlutterTokenSecureStore()));
 
   final container = ProviderContainer(
     overrides: [
@@ -64,22 +68,20 @@ Future<void> main() async {
 
   // the Watch logs through this engine while it runs (OpalWatchRelay); a
   // write the headless engine made meanwhile reaches these streams by `changed`.
-  // Workout commands come only here: the session lives in this engine.
+  // Workout commands come only here: the session lives in this engine. Bank
+  // captures the action queued while Dart couldn't answer drain here too.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
     final db = container.read(loopDatabaseProvider);
     final watch = container.read(watchLogProvider);
+    final bank = container.read(bankCaptureProvider);
     unawaited(bindWatchChannel(
       log: watch.log,
       undo: watch.undo,
       workout: container.read(watchWorkoutProvider).handle,
-      onChanged: () => db.markTablesUpdated([
-        db.entries,
-        db.nutritionMeals,
-        db.goalsTable,
-        db.routines,
-        db.routineExercises,
-      ]),
-    ));
+      bank: bank.handle,
+      onChanged: () => markRelayWritesUpdated(db),
+    ).then((_) => _drainBank(bank)));
+    AppLifecycleListener(onResume: () => unawaited(_drainBank(bank)));
   }
 
   runApp(
@@ -90,9 +92,57 @@ Future<void> main() async {
   );
 }
 
+const _emailSyncClearedKey = 'cleanup.removedEmailSync';
+const _emailPasswordKey = 'email.appPassword';
+const _emailPrefKeys = [
+  'email.account',
+  'settings.email.syncCadenceMinutes',
+  'settings.email.importNotifications',
+  'settings.email.autoCategorize',
+];
+
+/// Deletes what the removed email sync stored, once: nothing else can any more.
+Future<void> clearRemovedEmailSync(
+  SharedPreferences prefs,
+  TokenSecureStore secure,
+) async {
+  if (prefs.getBool(_emailSyncClearedKey) ?? false) return;
+  try {
+    for (final key in _emailPrefKeys) {
+      await prefs.remove(key);
+    }
+    // delete alone misses a password saved under the keychain's earlier
+    // accessibility; a write replaces that item first
+    await secure.write(_emailPasswordKey, '');
+    await secure.delete(_emailPasswordKey);
+    await prefs.setBool(_emailSyncClearedKey, true);
+  } catch (e, s) {
+    debugPrint('Clearing the removed email sync failed: $e\n$s');
+  }
+}
+
+/// Tells this engine's drift streams about the tables the headless engine
+/// writes, so open views refresh.
+void markRelayWritesUpdated(LoopDatabase db) => db.markTablesUpdated([
+      db.entries,
+      db.nutritionMeals,
+      db.goalsTable,
+      db.routines,
+      db.routineExercises,
+      db.bankCaptures,
+    ]);
+
+Future<void> _drainBank(BankCapturePipeline bank) async {
+  try {
+    await drainBankQueue(bank);
+  } catch (e, s) {
+    debugPrint('Bank queue drain failed: $e\n$s');
+  }
+}
+
 /// Entrypoint of the headless engine OpalWatchRelay starts when a Watch message
-/// wakes the app and no app engine is running. It only logs: no UI, seeding,
-/// timezone or notification setup. After each change it pushes the rings
+/// or a bank capture wakes the app and no app engine is running. It only logs
+/// and captures: no UI, seeding, timezone or notification setup. After each change it pushes the rings
 /// widget itself, since `WidgetSyncController` lives in the app.
 @pragma('vm:entry-point')
 Future<void> watchMain() async {
@@ -106,6 +156,7 @@ Future<void> watchMain() async {
   await bindWatchChannel(
     log: watch.log,
     undo: watch.undo,
+    bank: container.read(bankCaptureProvider).handle,
     afterChange: () => _pushWidget(container),
   );
 }

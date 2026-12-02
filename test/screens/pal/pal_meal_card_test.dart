@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:opal/controllers/providers.dart';
 import 'package:opal/data/db/database.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/screens/pal/pal_composer_screen.dart';
 import 'package:opal/services/services.dart';
 import 'package:opal/theme/app_colors.dart';

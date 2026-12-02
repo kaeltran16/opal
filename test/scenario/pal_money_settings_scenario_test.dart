@@ -7,7 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +17,6 @@ import 'package:opal/analysis/spend_habits.dart';
 import 'package:opal/app.dart';
 import 'package:opal/controllers/area_detail_controller.dart';
 import 'package:opal/controllers/budgets_controller.dart';
-import 'package:opal/controllers/email_sync_controller.dart';
 import 'package:opal/controllers/insights_controller.dart';
 import 'package:opal/controllers/nutrition_controller.dart';
 import 'package:opal/controllers/providers.dart';
@@ -28,9 +27,6 @@ import 'package:opal/data/seed/seed_data.dart';
 import 'package:opal/data/seed/seeder.dart';
 import 'package:opal/models/models.dart';
 import 'package:opal/screens/detail/detail_screen.dart';
-import 'package:opal/screens/email/email_dashboard_screen.dart';
-import 'package:opal/screens/email/email_intro_screen.dart';
-import 'package:opal/screens/email/email_setup_screen.dart';
 import 'package:opal/screens/entry/new_entry_sheet.dart';
 import 'package:opal/screens/money/budgets_screen.dart';
 import 'package:opal/screens/nutrition/nutrition_meal_detail_screen.dart';
@@ -145,41 +141,6 @@ class _FakeNotifications implements NotificationService {
   Future<void> cancelAll() async {}
 }
 
-const _gmail = EmailAccount(address: 'me@gmail.com', provider: Provider.gmail, appPasswordRef: '');
-
-/// An email service that is connected when [account] is set, and whose Test
-/// connection answers [testResult].
-class _FakeSync implements EmailSyncService {
-  _FakeSync({this.account, this.testResult = true});
-
-  @override
-  EmailAccount? account;
-  final bool testResult;
-  int syncCalls = 0;
-  final _status = StreamController<SyncStatus>.broadcast();
-
-  @override
-  Stream<SyncStatus> get status => _status.stream;
-  @override
-  bool get isConnected => account != null;
-  @override
-  Future<bool> testConnection(EmailAccount a, String p) async => testResult;
-  @override
-  Future<void> connect(EmailAccount a, String p) async => account = a;
-  @override
-  Future<void> updateSenderFilters(List<String> f) async {}
-  @override
-  Future<List<EmailImportItem>> syncNow() async {
-    syncCalls++;
-    return const [];
-  }
-
-  @override
-  Future<void> disconnect() async => account = null;
-  @override
-  void dispose() => _status.close();
-}
-
 /// A meal controller that never emits, so the detail stays loading.
 class _PendingNutrition extends NutritionController {
   @override
@@ -231,7 +192,7 @@ Future<void> _go(WidgetTester tester, String location) async {
   await tester.pumpAndSettle();
 }
 
-/// Pushes a route above the shell: the composer, the recap, email and new entry.
+/// Pushes a route above the shell: the composer, the recap and new entry.
 Future<void> _push(WidgetTester tester, String location) async {
   unawaited(appRouter(tester).push(location));
   await tester.pumpAndSettle();
@@ -901,103 +862,6 @@ void main() {
         findsOneWidget);
     expect(_onRecap(find.text('Wins')), findsNothing);
     await shot(tester, 'recap_empty_${_theme(dark)}');
-  });
-
-  // --- email ----------------------------------------------------------------
-
-  scenarioTest('email setup', (tester, dark) async {
-    final theme = _theme(dark);
-    final sync = _FakeSync();
-    await _boot(tester, dark, overrides: [emailSyncServiceProvider.overrideWithValue(sync)]);
-    await _push(tester, '/email');
-
-    // email_intro
-    expect(find.byType(EmailIntroScreen), findsOneWidget);
-    expect(find.text('Stop logging card charges by hand.'), findsOneWidget);
-    expect(find.text('How it works'), findsOneWidget);
-    expect(find.bySemanticsLabel('Connect'), findsOneWidget);
-    await shot(tester, 'email_intro_$theme');
-
-    // email_connect
-    await _tap(tester, find.bySemanticsLabel('Connect'));
-    expect(find.byType(EmailSetupScreen), findsOneWidget);
-    expect(find.text('Gmail setup'), findsOneWidget);
-    await shot(tester, 'email_connect_$theme');
-
-    // email_setup_empty: Save stays inert until a test passes.
-    final fields = find.descendant(of: find.byType(EmailSetupScreen), matching: find.byType(TextField));
-    expect(tester.widget<TextField>(fields.at(0)).controller!.text, isEmpty);
-    await _reveal(tester, EmailSetupScreen, find.text('Save'));
-    await _tap(tester, find.text('Save'));
-    expect(sync.account, isNull);
-    expect(find.byType(EmailSetupScreen), findsOneWidget);
-    await shot(tester, 'email_setup_empty_$theme');
-
-    // email_setup_ready
-    await _reveal(tester, EmailSetupScreen, find.text('App password'), up: true);
-    await tester.enterText(fields.at(0), _gmail.address);
-    await tester.enterText(fields.at(1), 'abcdefghijklmnop');
-    await _reveal(tester, EmailSetupScreen, find.text('Test connection'));
-    await _tap(tester, find.text('Test connection'));
-    expect(find.text('Connected to imap.gmail.com'), findsOneWidget);
-    await shot(tester, 'email_setup_ready_$theme');
-  });
-
-  scenarioTest('email setup test failed', (tester, dark) async {
-    await _boot(tester, dark,
-        overrides: [emailSyncServiceProvider.overrideWithValue(_FakeSync(testResult: false))]);
-    await _push(tester, '/email');
-    await _tap(tester, find.bySemanticsLabel('Connect'));
-
-    final fields = find.descendant(of: find.byType(EmailSetupScreen), matching: find.byType(TextField));
-    await tester.enterText(fields.at(1), 'abcdefghijklmnop');
-    await _reveal(tester, EmailSetupScreen, find.text('Test connection'));
-    await _tap(tester, find.text('Test connection'));
-    expect(find.text('Connection failed. Check the password.'), findsOneWidget);
-    await shot(tester, 'email_setup_test_failed_${_theme(dark)}');
-  });
-
-  scenarioTest('email dashboard', (tester, dark) async {
-    final theme = _theme(dark);
-    final sync = _FakeSync(account: _gmail);
-    await _boot(tester, dark, overrides: [emailSyncServiceProvider.overrideWithValue(sync)]);
-    await _push(tester, '/email');
-
-    // email_dashboard_connected
-    expect(find.byType(EmailDashboardScreen), findsOneWidget);
-    expect(find.text(_gmail.address), findsOneWidget);
-    expect(find.text('Connected · Never synced'), findsOneWidget);
-    await shot(tester, 'email_dashboard_connected_$theme');
-
-    // email_sync_now
-    await _tap(tester, find.text('Sync now'));
-    expect(sync.syncCalls, 1);
-    await shot(tester, 'email_sync_now_$theme');
-
-    // email_dashboard_toggle
-    expect(_switchOn(tester, 'Notify on new detection'), isFalse);
-    await _tap(tester, find.text('Notify on new detection'));
-    expect(_switchOn(tester, 'Notify on new detection'), isTrue);
-    await shot(tester, 'email_dashboard_toggle_$theme');
-
-    // email_disconnect: the entry turns back into the intro.
-    await _reveal(tester, EmailDashboardScreen, find.text('Disconnect'));
-    await _tap(tester, find.text('Disconnect'));
-    expect(sync.account, isNull);
-    expect(find.byType(EmailDashboardScreen), findsNothing);
-    expect(find.text('Stop logging card charges by hand.'), findsOneWidget);
-    await shot(tester, 'email_disconnect_$theme');
-  });
-
-  scenarioTest('email dashboard failed', (tester, dark) async {
-    await _boot(tester, dark, overrides: [
-      emailSyncServiceProvider.overrideWithValue(_FakeSync(account: _gmail)),
-      syncStatusProvider.overrideWith((ref) => Stream.value(SyncStatus.error)),
-    ]);
-    await _push(tester, '/email');
-
-    expect(find.text('Sync failed. Try again.'), findsOneWidget);
-    await shot(tester, 'email_dashboard_failed_${_theme(dark)}');
   });
 
   // --- settings -------------------------------------------------------------

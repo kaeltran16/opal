@@ -184,6 +184,68 @@ void main() {
     });
   });
 
+  group('bank', () {
+    final message = {
+      WatchKeys.type: WatchKeys.bank,
+      WatchKeys.id: 'cap-1',
+      WatchKeys.text: 'Chi 45,000 VND',
+      WatchKeys.date: 1764684000000,
+    };
+    const added = {WatchKeys.type: WatchKeys.bank, WatchKeys.line: 'Added: Coffee \$45,000'};
+
+    test('goes to the bank handler with the message', () async {
+      Map<Object?, Object?>? got;
+      await bindWatchChannel(
+        log: logged,
+        undo: undone,
+        bank: (m) async {
+          got = m;
+          return added;
+        },
+        channel: _channel,
+      );
+
+      expect(await relayCalls(WatchKeys.bank, message), added);
+      expect(got, message);
+    });
+
+    test('a headless capture pushes the widget, then sends idle', () async {
+      await bindWatchChannel(
+        log: logged,
+        undo: undone,
+        bank: (_) async => added,
+        afterChange: () async => sent.add('afterChange'),
+        channel: _channel,
+      );
+
+      await relayCalls(WatchKeys.bank, message);
+      await pumpEventQueue();
+
+      expect(sent, ['ready', 'afterChange', 'idle']);
+    });
+
+    test('a bank handler that throws answers with an error', () async {
+      await bindWatchChannel(
+        log: logged,
+        undo: undone,
+        bank: (_) async => throw StateError('db closed'),
+        channel: _channel,
+      );
+
+      final reply = await relayCalls(WatchKeys.bank, message);
+
+      expect((reply as Map)[WatchKeys.error], isA<String>());
+    });
+
+    test('an engine without a bank handler asks for a retry', () async {
+      await bindWatchChannel(log: logged, undo: undone, channel: _channel);
+
+      final reply = await relayCalls(WatchKeys.bank, message);
+
+      expect((reply as Map)[WatchKeys.error], isA<String>());
+    });
+  });
+
   group('ChannelWatchWorkoutService', () {
     late List<MethodCall> calls;
     late Object? Function(MethodCall call) answer;

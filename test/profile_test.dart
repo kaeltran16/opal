@@ -605,7 +605,7 @@ void main() {
         'Goals': '/you/budgets-goals',
         'Budgets': '/you/budgets',
         'Reviews': '/recap',
-        'Email sync': '/email',
+        'Bank capture': '/you/bank',
         'Data and privacy': '/you/privacy',
         'Appearance': '/you/appearance',
         'About and help': '/you/about',
@@ -620,8 +620,50 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Day · Week · Month'), findsOneWidget);
-      expect(find.text('Not connected'), findsOneWidget);
+      expect(find.text('Email sync'), findsNothing);
       await flushProviderTimers(tester);
+    });
+
+    testWidgets('Bank capture reads Not set up, then the last capture, then unseen skips',
+        (tester) async {
+      await _atNow(() async {
+        await _pumpYou(tester, findings: const []);
+        expect(find.bySemanticsLabel('Bank capture, Not set up'), findsOneWidget);
+
+        final repo = ProviderScope.containerOf(tester.element(find.byType(ProfileScreen)))
+            .read(bankCaptureRepositoryProvider);
+        await repo.record([
+          BankCapture(
+            id: 'added',
+            captureId: 'cap-added',
+            capturedAt: DateTime(2026, 9, 27, 18, 5),
+            text: 'redacted',
+            add: true,
+            title: 'Coffee',
+            amount: -3,
+            occurredAt: DateTime(2026, 9, 27, 18, 5),
+          ),
+        ], const []);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('Bank capture, Yesterday, 6:05 PM'), findsOneWidget);
+
+        await repo.record([
+          for (final id in ['s1', 's2'])
+            BankCapture(
+              id: id,
+              captureId: 'cap-$id',
+              capturedAt: DateTime(2026, 9, 28, 8),
+              text: 'redacted',
+              add: false,
+              reason: 'looks like an OTP',
+              title: 'OTP',
+              occurredAt: DateTime(2026, 9, 28, 8),
+            ),
+        ], const []);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('Bank capture, 2 skipped'), findsOneWidget);
+        await flushProviderTimers(tester);
+      });
     });
 
     testWidgets('You no longer lists Insights or the old groups', (tester) async {

@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../analysis/correlations.dart' show kMinPairedDays;
 import '../../analysis/pal_findings.dart';
 import '../../controllers/autopilot_controller.dart';
-import '../../controllers/email_sync_controller.dart';
 import '../../controllers/pal_agenda_controller.dart';
 import '../../controllers/pal_findings_controller.dart';
 import '../../controllers/pal_memory_controller.dart';
@@ -26,6 +25,7 @@ import '../shell/loop_shell.dart' show shellBottomInset;
 import '../today/day_plan.dart' show PlanItem, pendingProposals;
 import '../today/today_screen.dart' show actOnPlanItem;
 import '../you/autopilot_screen.dart';
+import '../you/bank_capture_screen.dart' show bankCaptureTimeLabel;
 import '../you/pal_memory_screen.dart';
 
 const double _minTap = 44;
@@ -56,10 +56,6 @@ class ProfileScreen extends ConsumerWidget {
     final entries = ref.watch(allEntriesStreamProvider).asData?.value;
     final streakDays = entries == null ? 0 : moveStreakDays(entries);
     final memberSince = stats.asData?.value.memberSince;
-    // same connection-state source the email dashboard uses, so the row can't
-    // claim "On" while the dashboard says "not connected".
-    final emailConnected =
-        ref.watch(emailDashboardControllerProvider).isConnected;
 
     void push(Widget screen) => Navigator.of(context)
         .push(CupertinoPageRoute<void>(builder: (_) => screen));
@@ -102,9 +98,9 @@ class ProfileScreen extends ConsumerWidget {
                 queryParameters: const {'range': 'day'}),
           ),
           _LinkRow(
-            title: 'Email sync',
-            value: emailConnected ? 'Gmail · On' : 'Not connected',
-            onTap: () => context.pushNamed(AppRoute.emailSync.name),
+            title: 'Bank capture',
+            value: _bankValue(ref),
+            onTap: () => context.pushNamed(AppRoute.bankCapture.name),
           ),
           _LinkRow(
             title: 'Data and privacy',
@@ -127,6 +123,14 @@ class ProfileScreen extends ConsumerWidget {
     final facts = ref.watch(palMemoryProvider).asData?.value.facts;
     if (facts == null) return '';
     return facts.length == 1 ? '1 fact' : '${facts.length} facts';
+  }
+
+  /// Unseen skips when there are any, else the last capture.
+  static String _bankValue(WidgetRef ref) {
+    final unseen = ref.watch(bankUnseenSkippedProvider).value ?? 0;
+    if (unseen > 0) return '$unseen skipped';
+    final last = ref.watch(bankLastCaptureProvider).value;
+    return last == null ? 'Not set up' : bankCaptureTimeLabel(last, clock.now());
   }
 
   static String _autopilotValue(WidgetRef ref) =>

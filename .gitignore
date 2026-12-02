@@ -54,3 +54,5 @@ app.*.map.json
 /ios/Flutter/PalConfig.generated.xcconfig
 /.superpowers
 /.claude
+# Browser snapshots left by playwright-cli (scripts/bank_capture_final.sh)
+.playwright-cli/

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/models.dart' hide Provider;
+import '../models/models.dart';
 import '../services/services.dart';
 import '../util/format.dart';
 import 'pal_action_executor.dart';

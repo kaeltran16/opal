@@ -13,7 +13,7 @@ import 'package:opal/controllers/weekly_plan_controller.dart';
 import 'package:opal/data/db/database.dart';
 import 'package:opal/data/repositories/entry_repository.dart';
 import 'package:opal/data/repositories/settings_repository.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/screens/pal/pal_composer_screen.dart';
 import 'package:opal/services/services.dart';
 import 'package:opal/theme/theme.dart';

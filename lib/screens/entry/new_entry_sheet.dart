@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../analysis/spend_habits.dart';
 import '../../controllers/budget_alert_controller.dart';
@@ -36,7 +37,7 @@ const double _disabledOpacity = 0.4;
 /// Money entries store a **negative** amount (expense). Move entries store the
 /// typed number as [Entry.duration] minutes. Ritual entries use the typed title.
 class NewEntrySheet extends ConsumerStatefulWidget {
-  const NewEntrySheet({super.key, this.initialKind, this.notice});
+  const NewEntrySheet({super.key, this.initialKind, this.notice, this.skip});
 
   /// Which tracker to open on, as a wire token ('expense' | 'workout' |
   /// 'ritual'). Lets deep links (e.g. the Quick Actions "Log workout" tile)
@@ -46,6 +47,11 @@ class NewEntrySheet extends ConsumerStatefulWidget {
   /// Optional notice token surfaced on open. 'pal-offline' means the user was
   /// routed here because Pal was unreachable, so we explain the handoff.
   final String? notice;
+
+  /// A bank capture Pal skipped, from Add anyway: its best guess pre-fills the
+  /// sheet, and Add logs it as a `bank` entry at its own time, keeping its
+  /// sign, and takes it off the skipped list.
+  final BankCapture? skip;
 
   @override
   ConsumerState<NewEntrySheet> createState() => _NewEntrySheetState();
@@ -105,6 +111,8 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
       'ritual' => _Kind.ritual,
       _ => _Kind.expense,
     };
+    final skip = widget.skip;
+    if (skip != null) _applySkip(skip);
     if (widget.notice == 'pal-offline') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -270,6 +278,23 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
     });
   }
 
+  void _applySkip(BankCapture skip) {
+    _kind = _Kind.expense;
+    final amount = skip.amount;
+    _buffer = amount == null ? '' : _magnitudeText(amount);
+    _titleCtrl.text = skip.title;
+    _categoryCtrl.text = _canonicalCategory(skip.category) ?? '';
+  }
+
+  /// [amount]'s magnitude as the keypad would hold it.
+  static String _magnitudeText(double amount) {
+    final mag = amount.abs();
+    return mag % 1 == 0 ? mag.toStringAsFixed(0) : mag.toStringAsFixed(2);
+  }
+
+  /// True when the bank skip being added is money in.
+  bool get _isIncome => (widget.skip?.amount ?? 0) > 0;
+
   // --- "Log with Pal" natural-language parse (U16) ---------------------------
 
   /// Parses the inline "Log with Pal" text via [PalService.parse] and pre-fills
@@ -305,14 +330,7 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
       case EntryType.money:
         _kind = _Kind.expense;
         final amount = draft.amount;
-        _buffer = amount == null
-            ? ''
-            : () {
-                final mag = amount.abs();
-                return mag % 1 == 0
-                    ? mag.toStringAsFixed(0)
-                    : mag.toStringAsFixed(2);
-              }();
+        _buffer = amount == null ? '' : _magnitudeText(amount);
         _categoryCtrl.text = _canonicalCategory(draft.category) ?? '';
         if (draft.title != null) _titleCtrl.text = draft.title!;
       case EntryType.move:
@@ -335,7 +353,8 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
     setState(() => _saving = true);
 
     final repo = ref.read(entryRepositoryProvider);
-    final now = clock.now();
+    final skip = widget.skip;
+    final now = skip?.occurredAt ?? clock.now();
     final title = _titleCtrl.text.trim();
     final category = _categoryCtrl.text.trim();
     final note = _noteCtrl.text.trim();
@@ -349,10 +368,11 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
           timestamp: now,
           type: EntryType.money,
           title: title.isEmpty ? 'Expense' : title,
-          amount: -v, // negative = expense
+          amount: _isIncome ? v : -v, // negative = expense
           category: category.isEmpty ? null : category,
           note: note.isEmpty ? null : note,
-          source: EntrySource.manual,
+          source: skip == null ? EntrySource.manual : EntrySource.bank,
+          sourceRef: skip?.captureId,
         );
       case _Kind.workout:
         final v = _numericValue ?? 0;
@@ -378,10 +398,16 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
     }
 
     try {
-      await repo.insert(entry);
+      if (skip == null) {
+        await repo.insert(entry);
+      } else {
+        await ref
+            .read(bankCaptureRepositoryProvider)
+            .resolveSkip(skip.id, entry.copyWith(id: const Uuid().v4()));
+      }
       // A new expense may have pushed today over budget — let the controller
       // decide whether to alert (gated on the toggle, deduped to once/day).
-      if (_kind == _Kind.expense) {
+      if (_kind == _Kind.expense && !_isIncome) {
         await ref.read(budgetAlertControllerProvider.notifier).checkAfterSpend();
       }
       if (!mounted) return;
@@ -545,12 +571,14 @@ class _NewEntrySheetState extends ConsumerState<NewEntrySheet> {
   /// Hero label: the chosen category / title, or a "New …" type placeholder.
   String get _heroLabel {
     final picked = switch (_kind) {
+      // a bank skip has no other place to show the title Pal read.
+      _Kind.expense when widget.skip != null => _titleCtrl.text.trim(),
       _Kind.expense => _categoryCtrl.text.trim(),
       _Kind.workout || _Kind.ritual => _titleCtrl.text.trim(),
     };
     if (picked.isNotEmpty) return picked;
     return switch (_kind) {
-      _Kind.expense => 'New expense',
+      _Kind.expense => _isIncome ? 'New income' : 'New expense',
       _Kind.workout => 'New workout',
       _Kind.ritual => 'New routine',
     };

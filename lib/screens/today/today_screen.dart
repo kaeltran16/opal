@@ -12,6 +12,7 @@ import '../../controllers/mood_controller.dart';
 import '../../controllers/nutrition_controller.dart';
 import '../../controllers/pal_agenda_controller.dart';
 import '../../controllers/plan_session_controller.dart';
+import '../../controllers/providers.dart' show bankUnseenSkippedProvider;
 import '../../controllers/rituals_controller.dart';
 import '../../controllers/today_controller.dart';
 import '../../controllers/weekly_plan_controller.dart';
@@ -69,6 +70,9 @@ const Key todayRailKey = ValueKey('today.rail');
 
 /// The action card, always shown once the day has loaded.
 const Key todayCardKey = ValueKey('today.card');
+
+/// The row under the action card while Pal has bank skips nobody has seen.
+const Key todayBankCardKey = ValueKey('today.bankCard');
 
 /// Acts on [item] as Today's card does: a proposal is approved, anything
 /// else opens where it is done. You's Pal suggests approves through this too.
@@ -270,6 +274,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
     final rows = plan.rows(session, now);
     final progress = plan.progress(session);
+    final unseenSkips = ref.watch(bankUnseenSkippedProvider).value ?? 0;
     return [
       _Lead(
         label: online ? _palOnline : _palOffline,
@@ -283,6 +288,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         onAct: (item) => actOnPlanItem(context, ref, item),
         onSkip: _plan.putOff,
       ),
+      if (unseenSkips > 0)
+        _BankSkipsRow(
+          count: unseenSkips,
+          onTap: () => context.goNamed(AppRoute.bankCapture.name),
+        ),
       if (rows.isNotEmpty)
         _YourDay(
           done: progress.done,
@@ -479,6 +489,46 @@ class _ActionCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bank alerts Pal skipped that nobody has looked at: a quiet row under the
+/// card, so it never competes with the one thing to do now.
+class _BankSkipsRow extends StatelessWidget {
+  const _BankSkipsRow({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final label = count == 1 ? 'Pal skipped a bank alert' : 'Pal skipped $count bank alerts';
+    return PressScale(
+      key: todayBankCardKey,
+      onTap: onTap,
+      semanticLabel: label,
+      pressedScale: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _minTap),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _rowInset),
+          child: Row(
+            spacing: _rowGap,
+            children: [
+              _Disc(size: _rowDisc, child: AppIcon('creditcard', size: _rowIcon, color: c.ink2)),
+              Expanded(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.subhead.copyWith(color: c.ink2)),
+              ),
+              AppIcon('chevron.right', size: _chevron, color: c.ink3),
+            ],
+          ),
+        ),
       ),
     );
   }

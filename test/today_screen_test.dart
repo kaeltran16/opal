@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:opal/controllers/nutrition_controller.dart';
-import 'package:opal/controllers/providers.dart' show ritualRepositoryProvider;
+import 'package:opal/controllers/providers.dart'
+    show bankCaptureRepositoryProvider, ritualRepositoryProvider;
 import 'package:opal/controllers/rituals_controller.dart';
 import 'package:opal/controllers/today_controller.dart';
 import 'package:opal/data/seed/seed_data.dart';
@@ -17,8 +18,9 @@ import 'package:opal/screens/rituals/routine_player_screen.dart';
 import 'package:opal/screens/shell/plan_undo_toast.dart';
 import 'package:opal/screens/today/today_screen.dart';
 import 'package:opal/models/models.dart'
-    show Goals, RitualRoutine, RitualTone;
+    show BankCapture, Goals, RitualRoutine, RitualTone;
 import 'package:opal/screens/workout/start_workout_screen.dart';
+import 'package:opal/screens/you/bank_capture_screen.dart';
 import 'package:opal/services/pal/pal_service.dart';
 import 'package:opal/theme/theme.dart';
 import 'package:opal/util/mood_scale.dart' show moodWord;
@@ -737,6 +739,54 @@ void main() {
       expect(_card('Mood check-in'), findsOneWidget);
       expect(find.bySemanticsLabel('Check in: Mood check-in'), findsOneWidget);
       await flushProviderTimers(tester);
+    });
+  });
+
+  group('bank card', () {
+    BankCapture skip(String id, {bool seen = false}) => BankCapture(
+          id: id,
+          captureId: 'cap-$id',
+          capturedAt: DateTime(2026, 9, 28, 8),
+          text: 'redacted',
+          add: false,
+          reason: 'looks like an OTP',
+          title: 'OTP',
+          occurredAt: DateTime(2026, 9, 28, 8),
+          seen: seen,
+        );
+
+    Future<void> record(WidgetTester tester, List<BankCapture> skips) async {
+      await ProviderScope.containerOf(tester.element(find.byType(TodayScreen)))
+          .read(bankCaptureRepositoryProvider)
+          .record(skips, const []);
+      await tester.pumpAndSettle();
+    }
+
+    _todayTest('shows below the action card only while skips are unseen', (tester) async {
+      await _boot(tester, pal: TodayPal(proposals: const []));
+      expect(find.byKey(todayBankCardKey), findsNothing);
+
+      await record(tester, [skip('seen', seen: true)]);
+      expect(find.byKey(todayBankCardKey), findsNothing);
+
+      await record(tester, [skip('a'), skip('b')]);
+      expect(find.byKey(todayBankCardKey), findsOneWidget);
+      expect(find.bySemanticsLabel('Pal skipped 2 bank alerts'), findsOneWidget);
+      expect(tester.getTopLeft(find.byKey(todayBankCardKey)).dy,
+          greaterThan(tester.getBottomLeft(find.byKey(todayCardKey)).dy));
+    });
+
+    _todayTest('tapping it lands on Bank capture, and back on Today it is gone', (tester) async {
+      await _boot(tester, pal: TodayPal(proposals: const []));
+      await record(tester, [skip('a')]);
+
+      await _tap(tester, find.bySemanticsLabel('Pal skipped a bank alert'));
+
+      expect(appRouter(tester).state.uri.path, '/you/bank');
+      expect(find.byType(BankCaptureScreen), findsOneWidget);
+      appRouter(tester).go('/today');
+      await tester.pumpAndSettle();
+      expect(find.byKey(todayBankCardKey), findsNothing);
     });
   });
 

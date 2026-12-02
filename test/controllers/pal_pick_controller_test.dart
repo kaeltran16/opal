@@ -63,6 +63,8 @@ class _RecordingPal implements PalService {
   Future<PalMemoryDigest> clearMemory() async => const PalMemoryDigest();
   @override
   Future<List<PalSuggestion>> suggestions(SuggestionSurface surface) async => const [];
+  @override
+  Future<List<BankVerdict>> decideBankCapture(BankCaptureContext context) async => const [];
 }
 
 void main() {

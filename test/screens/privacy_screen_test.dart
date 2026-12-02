@@ -51,14 +51,17 @@ void main() {
     );
   });
 
-  testWidgets('says Pal sends the timeline on its own and only email is opt-in',
+  testWidgets('says Pal sends the timeline on its own and only bank capture is opt-in',
       (tester) async {
     await _pumpPrivacy(tester);
 
     expect(find.textContaining('Pal gets your timeline'), findsOneWidget);
     // the closing note sits below the fold of the lazily built list.
-    await tester.scrollUntilVisible(find.textContaining('Email sync is opt-in'), 100);
-    expect(find.textContaining('Email sync is opt-in. Pal is part of the app'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('Bank capture is opt-in'), 100);
+    expect(find.text('Bank capture'), findsOneWidget);
+    expect(find.textContaining('redacted on your phone before Pal reads them'), findsOneWidget);
+    expect(find.textContaining('Bank capture is opt-in. Pal is part of the app'), findsOneWidget);
+    expect(find.textContaining('Email sync'), findsNothing);
     expect(find.textContaining('Both are opt-in'), findsNothing);
     expect(find.textContaining('Text you send to Pal is processed'), findsNothing);
   });

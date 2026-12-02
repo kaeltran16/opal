@@ -1,4 +1,5 @@
 import '../../models/models.dart';
+import '../../util/format.dart';
 
 // MealEstimate is a domain value (an IntRange + a confidence), so it lives in
 // `models/nutrition_meal.dart` where the saved-estimate cache in the data layer
@@ -701,6 +702,67 @@ class PalSuggestion {
   int get hashCode => Object.hash(label, icon, colorToken, entry);
 }
 
+/// One stored counterparty named in a bank capture, with one of its latest
+/// linked entries as it reads now, so Pal reuses the user's title and category.
+/// [deleted] is true when the user removed that entry.
+class RecipientHistory {
+  const RecipientHistory({
+    required this.name,
+    required this.title,
+    required this.category,
+    required this.deleted,
+  });
+
+  final String name, title;
+  final String? category;
+  final bool deleted;
+}
+
+/// What Pal reads to decide a bank capture: the already-redacted [text], when
+/// it was captured, the money entries recorded around then (to judge repeats),
+/// the history of recipients the text names, and the app [currency].
+class BankCaptureContext {
+  const BankCaptureContext({
+    required this.text,
+    required this.capturedAt,
+    required this.recentEntries,
+    required this.recipients,
+    required this.currency,
+  });
+
+  final String text;
+  final DateTime capturedAt;
+  final List<Entry> recentEntries;
+  final List<RecipientHistory> recipients;
+  final Currency currency;
+}
+
+/// Pal's verdict on one transaction in a bank capture: [add] it, or skip it for
+/// [reason]. A skip still carries Pal's best-guess fields for *Add anyway*.
+class BankVerdict {
+  const BankVerdict({
+    required this.add,
+    this.reason,
+    required this.title,
+    this.amount,
+    this.category,
+    required this.at,
+    this.counterparty,
+  });
+
+  final bool add;
+
+  /// A short lower-case phrase shown after "Skipped: ". Null on an add.
+  final String? reason;
+  final String title;
+
+  /// Signed: negative = expense, positive = income. Null when unreadable.
+  final double? amount;
+  final String? category;
+  final DateTime at;
+  final String? counterparty;
+}
+
 /// The Pal AI interface. All methods are async to model network latency.
 abstract interface class PalService {
   /// `/chat`: continue a conversation given prior [history] and the new
@@ -764,4 +826,8 @@ abstract interface class PalService {
   /// `/v1/nutrition/estimate`: estimate a calorie range + confidence for a
   /// free-text meal [description]. Powers the "Add a meal" sheet.
   Future<MealEstimate> estimateMeal(String description);
+
+  /// `/v1/bank/decide`: whether to add or skip each transaction in a redacted
+  /// bank capture. At least one verdict.
+  Future<List<BankVerdict>> decideBankCapture(BankCaptureContext context);
 }

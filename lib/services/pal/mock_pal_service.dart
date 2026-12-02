@@ -622,6 +622,24 @@ class MockPalService implements PalService {
 
   MealEstimate _localEstimate(String d) => localEstimate(d);
 
+  static final _otp = RegExp(r'\botp\b', caseSensitive: false);
+
+  // grouped (`45,000`, `1.234.567`) or plain digits, with optional cents
+  static final _bankAmount = RegExp(r'(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)');
+
+  @override
+  Future<List<BankVerdict>> decideBankCapture(BankCaptureContext context) async {
+    await Future<void>.delayed(latency);
+    final at = context.capturedAt;
+    BankVerdict skip(String reason) => BankVerdict(add: false, reason: reason, title: '', at: at);
+    if (_otp.hasMatch(context.text)) return [skip('looks like an OTP')];
+    final match = _bankAmount.firstMatch(context.text);
+    if (match == null) return [skip('no transaction found')];
+    final whole = match.group(1)!.replaceAll(RegExp('[.,]'), '');
+    final amount = double.parse('$whole.${match.group(2) ?? '0'}');
+    return [BankVerdict(add: true, title: 'Bank transaction', amount: -amount, at: at)];
+  }
+
   /// Deterministic calorie estimate from a free-text [description].
   ///
   /// Used by both the mock and `HttpPalService`'s offline fallback so the
