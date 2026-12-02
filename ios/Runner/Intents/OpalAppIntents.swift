@@ -8,6 +8,8 @@
 //  `AppShortcutsProvider` that donates them so Siri and Spotlight surface them
 //  ("Hey Siri, log an expense in Opal"). Both intents open the app and hand a
 //  deep-link URL to the running `Runner` so the Flutter side can route it.
+//  A third, `CaptureBankNotificationIntent`, runs without opening the app: it
+//  hands bank text to Dart through `OpalWatchRelay`.
 //
 //  DEEP-LINK CONTRACT (mirrors `lib/router.dart`):
 //    • Log expense   -> opal://entry/new   (GoRouter path `/entry/new`)
@@ -18,7 +20,7 @@
 //  foreground and the URL is delivered to `AppDelegate`/`SceneDelegate`, which
 //  forwards the path to Flutter over the `opal/intents` MethodChannel.
 //
-//  Requires iOS 16.0+ (the AppIntents framework). All declarations are guarded
+//  Requires iOS 16.0+ (the AppIntents framework). The intents are guarded
 //  with `@available(iOS 16.0, *)` so the file compiles for older deployment
 //  targets even though the intents are inert there.
 //
@@ -136,6 +138,107 @@ struct StartWorkoutIntent: AppIntent {
     let url = OpalDeepLink.url(for: OpalDeepLink.startWorkoutPath)
     OpalIntentsBridge.shared.enqueueDeepLink(url)
     return .result(opensIntent: OpenURLIntent(url))
+  }
+}
+
+// MARK: - Capture bank notification
+
+/// Wire keys of the `bank` message on `opal/watch`, spelled the same in
+/// `WatchKeys` (lib/services/watch/watch_channel.dart). The type and error keys
+/// are the Watch link's own.
+enum OpalBankMessage {
+  static let bank = "bank"
+  static let idKey = "id"
+  static let textKey = "text"
+  /// epoch ms
+  static let dateKey = "date"
+  static let lineKey = "line"
+}
+
+/// Bank captures Dart couldn't finish, stored as `{id, text, date}` under
+/// `opal.bankQueue`. The app engine reads them over `bankQueue` and acks each
+/// over `bankDone`. Main thread only, like the relay.
+enum OpalBankQueue {
+  private static let defaultsKey = "opal.bankQueue"
+
+  static func items() -> [[String: Any]] {
+    UserDefaults.standard.array(forKey: defaultsKey) as? [[String: Any]] ?? []
+  }
+
+  static func enqueue(_ message: [String: Any]) {
+    var item = message
+    item.removeValue(forKey: OpalWatchMessage.typeKey)
+    UserDefaults.standard.set(items() + [item], forKey: defaultsKey)
+  }
+
+  static func remove(id: String) {
+    let kept = items().filter { $0[OpalBankMessage.idKey] as? String != id }
+    UserDefaults.standard.set(kept, forKey: defaultsKey)
+  }
+}
+
+/// "Capture bank notification" — hands a bank alert's text to Dart through the
+/// Watch relay without opening the app; Dart decides what to log. A capture
+/// Dart couldn't finish goes into `OpalBankQueue` for the app to drain.
+@available(iOS 16.0, *)
+struct CaptureBankNotificationIntent: AppIntent {
+  static var title: LocalizedStringResource = "Capture bank notification"
+  static var description = IntentDescription(
+    "Sends a bank notification's text to Opal, which logs the payment."
+  )
+
+  static var openAppWhenRun: Bool = false
+
+  private static let queuedLine = "Saved, will add when Opal opens"
+
+  @Parameter(title: "Text")
+  var text: String
+
+  @Parameter(title: "Date")
+  var date: Date?
+
+  @Parameter(title: "Show result", default: false)
+  var showResult: Bool
+
+  static var parameterSummary: some ParameterSummary {
+    Summary("Capture \(\.$text) from \(\.$date)") {
+      \.$showResult
+    }
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let message: [String: Any] = [
+      OpalWatchMessage.typeKey: OpalBankMessage.bank,
+      OpalBankMessage.idKey: UUID().uuidString,
+      OpalBankMessage.textKey: text,
+      OpalBankMessage.dateKey: Int64((date ?? Date()).timeIntervalSince1970 * 1000),
+    ]
+    guard showResult else {
+      Self.capture(message) { _ in }
+      // an opaque result needs one type on both paths, so this one is empty
+      return .result(dialog: "")
+    }
+    let line = await withCheckedContinuation { continuation in
+      Self.capture(message) { continuation.resume(returning: $0) }
+    }
+    return .result(dialog: IntentDialog(stringLiteral: line ?? Self.queuedLine))
+  }
+
+  /// [done] gets Dart's line, or nil when the capture was queued.
+  @MainActor
+  private static func capture(_ message: [String: Any], done: @escaping (String?) -> Void) {
+    OpalWatchRelay.shared.forward(message) { reply in
+      // a retry is safe: Dart answers a known id from what it stored
+      guard reply[OpalWatchMessage.errorKey] == nil,
+        let line = reply[OpalBankMessage.lineKey] as? String
+      else {
+        NSLog("CaptureBankNotificationIntent: queued after %@", String(describing: reply))
+        OpalBankQueue.enqueue(message)
+        return done(nil)
+      }
+      done(line)
+    }
   }
 }
 
