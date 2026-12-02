@@ -20,6 +20,7 @@ import 'controllers/watch_workout.dart';
 import 'controllers/widget_sync_controller.dart';
 import 'data/db/database.dart';
 import 'data/seed/seeder.dart';
+import 'services/pal/device_token_store.dart';
 import 'services/services.dart' show bindWatchChannel;
 
 /// When true (set via `--dart-define=SEED_DATA=true`, e.g. the "dev (seeded)"
@@ -49,6 +50,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  unawaited(clearRemovedEmailSync(prefs, const FlutterTokenSecureStore()));
 
   final container = ProviderContainer(
     overrides: [
@@ -88,6 +90,35 @@ Future<void> main() async {
       child: const LoopApp(),
     ),
   );
+}
+
+const _emailSyncClearedKey = 'cleanup.removedEmailSync';
+const _emailPasswordKey = 'email.appPassword';
+const _emailPrefKeys = [
+  'email.account',
+  'settings.email.syncCadenceMinutes',
+  'settings.email.importNotifications',
+  'settings.email.autoCategorize',
+];
+
+/// Deletes what the removed email sync stored, once: nothing else can any more.
+Future<void> clearRemovedEmailSync(
+  SharedPreferences prefs,
+  TokenSecureStore secure,
+) async {
+  if (prefs.getBool(_emailSyncClearedKey) ?? false) return;
+  try {
+    for (final key in _emailPrefKeys) {
+      await prefs.remove(key);
+    }
+    // delete alone misses a password saved under the keychain's earlier
+    // accessibility; a write replaces that item first
+    await secure.write(_emailPasswordKey, '');
+    await secure.delete(_emailPasswordKey);
+    await prefs.setBool(_emailSyncClearedKey, true);
+  } catch (e, s) {
+    debugPrint('Clearing the removed email sync failed: $e\n$s');
+  }
 }
 
 /// Tells this engine's drift streams about the tables the headless engine
