@@ -72,7 +72,7 @@ Two sources call it:
 
 - The You tab's *Email sync* row becomes *Bank capture*. Its screen shows:
   - a guided walkthrough for the notification automation. Automations cannot be shared as links.
-  - a ready-made iCloud link for the Back Tap shortcut.
+  - the Back Tap steps, and a ready-made iCloud link for the Back Tap shortcut once one has been published from an iPhone (initiative chunk 6). Until then the screen shows only the steps.
   - the time of the last capture.
   - the skipped list.
 - The skipped list keeps captures for 30 days. It stores the redacted text and Pal's best-guess fields, never the raw text. Each item shows Pal's reason and an *Add anyway* action, which opens the entry editor pre-filled with those fields, so it works offline.
