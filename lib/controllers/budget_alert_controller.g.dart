@@ -19,7 +19,7 @@ part of 'budget_alert_controller.dart';
 ///
 /// Scope: the single boundary every money entry the *user* logs flows through is
 /// the New Entry sheet, which calls this after `insert`. Other insert paths
-/// (Pal chat actions, email import) don't trigger it by design.
+/// (Pal chat actions, bank capture) don't trigger it by design.
 
 @ProviderFor(BudgetAlertController)
 const budgetAlertControllerProvider = BudgetAlertControllerProvider._();
@@ -35,7 +35,7 @@ const budgetAlertControllerProvider = BudgetAlertControllerProvider._();
 ///
 /// Scope: the single boundary every money entry the *user* logs flows through is
 /// the New Entry sheet, which calls this after `insert`. Other insert paths
-/// (Pal chat actions, email import) don't trigger it by design.
+/// (Pal chat actions, bank capture) don't trigger it by design.
 final class BudgetAlertControllerProvider
     extends $NotifierProvider<BudgetAlertController, void> {
   /// Fires an over-budget alert when a spending entry pushes the day's total spend
@@ -49,7 +49,7 @@ final class BudgetAlertControllerProvider
   ///
   /// Scope: the single boundary every money entry the *user* logs flows through is
   /// the New Entry sheet, which calls this after `insert`. Other insert paths
-  /// (Pal chat actions, email import) don't trigger it by design.
+  /// (Pal chat actions, bank capture) don't trigger it by design.
   const BudgetAlertControllerProvider._()
     : super(
         from: null,
@@ -91,7 +91,7 @@ String _$budgetAlertControllerHash() =>
 ///
 /// Scope: the single boundary every money entry the *user* logs flows through is
 /// the New Entry sheet, which calls this after `insert`. Other insert paths
-/// (Pal chat actions, email import) don't trigger it by design.
+/// (Pal chat actions, bank capture) don't trigger it by design.
 
 abstract class _$BudgetAlertController extends $Notifier<void> {
   void build();

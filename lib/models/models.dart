@@ -6,7 +6,6 @@ library;
 
 export 'bank_capture.dart';
 export 'budget_envelope.dart';
-export 'email_account.dart';
 export 'entry.dart';
 export 'enums.dart';
 export 'exercise.dart';

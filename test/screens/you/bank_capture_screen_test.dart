@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:opal/controllers/providers.dart';
@@ -133,6 +134,26 @@ void main() {
     expect(find.textContaining('share sheet'), findsOneWidget);
     expect(find.textContaining('clipboard'), findsOneWidget);
     expect(find.text('Add the shortcut'), findsNothing);
+  });
+
+  _bankTest('the bank account name saves as typed and shows again on return', (tester) async {
+    await _pump(tester, const []);
+    final field = find.widgetWithText(TextField, 'As your bank writes it');
+    await tester.ensureVisible(field);
+
+    await tester.enterText(find.byType(TextField), 'Nguyen Van A');
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(SettingsRepository(prefs).bankAccountName, 'Nguyen Van A');
+
+    final router = GoRouter.of(tester.element(find.byType(BankCaptureScreen)));
+    router.go('/you');
+    await tester.pumpAndSettle();
+    expect(find.byType(BankCaptureScreen), findsNothing);
+    router.go('/you/bank');
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, 'Nguyen Van A'), findsOneWidget);
   });
 
   _bankTest('Add anyway opens the sheet pre-filled; Add logs a bank entry and the item leaves',

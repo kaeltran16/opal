@@ -1,8 +1,8 @@
 #!/bin/sh
 #
 # Final command for bank capture: builds the seeded web app, serves it, drives
-# Today's bank card, the Bank capture screen, Add anyway, You and Data and
-# privacy with playwright-cli, saves a PNG per step and writes
+# Today's bank card, the Bank capture screen, Add anyway, You, Data and
+# privacy and the bank account name field with playwright-cli, saves a PNG per step and writes
 # ARC_FINAL_OUT/shots.json. The Swift capture action is a skip step: it needs a
 # Mac and an iPhone.
 #
@@ -40,8 +40,8 @@ record() { # name state file detail
 }      $entry }"
 }
 
-# every label and text the Flutter semantics tree shows, one string.
-SEMANTICS_TEXT='() => [...document.querySelectorAll("flt-semantics, [aria-label]")].map(e => (e.getAttribute("aria-label") || "") + " " + e.textContent).join(" | ")'
+# every label, text and field value the Flutter semantics tree shows, one string.
+SEMANTICS_TEXT='() => [...document.querySelectorAll("flt-semantics, [aria-label], input, textarea")].map(e => (e.getAttribute("aria-label") || "") + " " + (e.value || e.textContent)).join(" | ")'
 
 has() { pw eval "$SEMANTICS_TEXT" --raw 2>/dev/null | grep -qF -- "$1"; }
 
@@ -132,6 +132,30 @@ step 'you: bank capture row' 'Bank capture' 'Data and privacy' '!Email sync'
 
 tap 'Data and privacy'
 step 'privacy: bank capture line' 'Bank capture is opt-in' 'redacted on your phone' '!Email sync'
+
+# loads the app afresh, so what the field shows on the second visit was saved.
+# Flutter web fills a text field's input only once it has focus.
+open_name_field() {
+  pw goto "http://127.0.0.1:$PORT/" >/dev/null
+  pw reload >/dev/null
+  k=0
+  until has 'Your day'; do
+    enable_semantics
+    k=$((k + 1))
+    [ "$k" -gt "$WAIT_TRIES" ] && break
+    sleep 1
+  done
+  tap 'You'
+  wait_for 'Data and privacy'
+  pw run-code "async page => { await page.getByRole('button', { name: /^Bank capture/ }).first().click(); }" >/dev/null
+  wait_for 'Name on your bank account'
+  pw run-code "async page => { await page.getByRole('textbox').first().click(); }" >/dev/null
+}
+open_name_field
+pw run-code "async page => { await page.getByRole('textbox').first().pressSequentially('NGUYEN VAN A', { delay: 50 }); }" >/dev/null
+wait_for 'NGUYEN VAN A'
+open_name_field
+step 'bank capture: bank account name' 'Name on your bank account' 'NGUYEN VAN A'
 
 record 'bank capture: Capture bank notification action' skip '' 'needs a Mac and iPhone: initiative chunk 6'
 

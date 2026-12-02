@@ -5,9 +5,6 @@ import 'analysis/area.dart';
 import 'theme/theme.dart';
 import 'screens/areas/areas_screen.dart';
 import 'screens/detail/detail_screen.dart';
-import 'screens/email/email_dashboard_screen.dart';
-import 'screens/email/email_intro_screen.dart';
-import 'screens/email/email_setup_screen.dart';
 import 'screens/entry/new_entry_sheet.dart';
 import 'screens/library/exercise_library_screen.dart';
 import 'screens/move/move_screen.dart';
@@ -106,9 +103,7 @@ enum AppRoute {
   exerciseLibrary('exerciseLibrary', '/library'), // U11
   recap('recap', '/recap'), //                      consolidated Day/Week/Month
   monthlyReview('monthlyReview', '/monthly-review'), // U18 → redirects to recap
-  emailSync('emailSync', '/email'), //              U20 Intro
-  emailSetup('emailSetup', 'setup'), //             U20 -> /email/setup
-  emailDashboard('emailDashboard', 'dashboard'), //  U20 -> /email/dashboard
+  email('email', '/email'), //                      -> /you/bank
 
   // --- Handoff #2 (Wave 6) ---
   // Pal composer — the unified FAB input surface (replaces Quick Actions menu).
@@ -522,28 +517,13 @@ GoRouter createRouter({
         parentNavigatorKey: _rootNavigatorKey,
         redirect: (context, state) => '/recap?range=month',
       ),
-      // Email sync intro — real screens land in U20; stub for now so the
-      // profile Integrations row has a stable deep-link target.
-      // U20 — Email sync: Intro → Setup → Dashboard. Profile Integrations row
-      // deep-links to the Intro; Setup/Dashboard nest so the /email prefix and
-      // back-stack stay natural.
+      // email sync is gone; its paths (/email, /email/setup, ...) land on the
+      // bank capture that replaced it.
       GoRoute(
-        path: AppRoute.emailSync.path,
-        name: AppRoute.emailSync.name,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const EmailIntroScreen(),
-        routes: [
-          GoRoute(
-            path: AppRoute.emailSetup.path,
-            name: AppRoute.emailSetup.name,
-            builder: (context, state) => const EmailSetupScreen(),
-          ),
-          GoRoute(
-            path: AppRoute.emailDashboard.path,
-            name: AppRoute.emailDashboard.name,
-            builder: (context, state) => const EmailDashboardScreen(),
-          ),
-        ],
+        path: AppRoute.email.path,
+        name: AppRoute.email.name,
+        redirect: _toBankCapture,
+        routes: [GoRoute(path: ':page', redirect: _toBankCapture)],
       ),
 
       // --- Handoff #2 (Wave 6) routes, all above the shell ---
@@ -659,6 +639,9 @@ String _childOf(AppRoute parent, AppRoute child, GoRouterState state,
   final path = '${parent.path}/${child.path}$suffix';
   return query.isEmpty ? path : '$path?$query';
 }
+
+String _toBankCapture(BuildContext context, GoRouterState state) =>
+    _childOf(AppRoute.you, AppRoute.bankCapture, state);
 
 String _toAreaNutrition(BuildContext context, GoRouterState state) => _childOf(
     AppRoute.areas,

@@ -7,7 +7,7 @@ import 'package:opal/controllers/watch_workout.dart';
 import 'package:opal/controllers/workout_session_controller.dart';
 import 'package:opal/data/db/database.dart';
 import 'package:opal/data/seed/seeder.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/services/services.dart';
 
 const _pushA = 'seed-routine-push-a';

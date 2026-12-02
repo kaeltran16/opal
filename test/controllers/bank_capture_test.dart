@@ -10,7 +10,7 @@ import 'package:opal/controllers/bank_capture.dart';
 import 'package:opal/controllers/providers.dart';
 import 'package:opal/data/db/database.dart';
 import 'package:opal/main.dart' show markRelayWritesUpdated;
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/services/services.dart';
 
 /// A PalService whose `decideBankCapture` answers through [decide].
@@ -244,6 +244,31 @@ void main() {
         ('NGUYEN THI B', 'Morning coffee', 'Treats', false),
       ],
     );
+  });
+
+  test("the owner's name is no counterparty, so transfers naming only them share no history",
+      () async {
+    await prefs.setString('settings.displayName', 'Kai');
+    await prefs.setString('settings.bankAccountName', 'Nguyen Van A');
+    BankVerdict transfer(BankCaptureContext c, String counterparty) => BankVerdict(
+        add: true, title: 'Transfer', amount: -10000, at: c.capturedAt, counterparty: counterparty);
+    final pal = _FakePal((c) => [
+          transfer(c, '[name]'),
+          transfer(c, 'NGUYỄN  VĂN A.'),
+          transfer(c, 'kai'),
+          transfer(c, 'TRAN THI KAI'),
+        ]);
+    final p = pipeline(pal);
+
+    await p.capture(
+        id: 'cap-1', text: '- VND 10,000\nNGUYEN VAN A chuyen tien', capturedAt: _capturedAt);
+    await p.capture(
+        id: 'cap-2', text: '- VND 20,000\nNGUYEN VAN A chuyen tien, Kai', capturedAt: _capturedAt);
+
+    expect(pal.contexts.last.text, '- VND 20,000\n[name] chuyen tien, [name]');
+    expect(pal.contexts.last.recipients, isEmpty);
+    final rows = await engine(pal).read(bankCaptureRepositoryProvider).forCapture('cap-1');
+    expect(rows.map((r) => r.counterparty), [null, null, null, 'TRAN THI KAI']);
   });
 
   test('Pal failing replies an error and writes nothing', () async {

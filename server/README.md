@@ -11,8 +11,8 @@ snapshot).
 
 | Path | What |
 | --- | --- |
-| `worker/` | The deployable. Routing, CORS, D1 stores, email extraction, wrangler config. |
-| `src/` | Shared pure TypeScript the Worker imports: Pal, prompts, product vocabulary, zod schemas, receipt extraction, PII redaction, bearer parsing. No I/O, no platform APIs. |
+| `worker/` | The deployable. Routing, CORS, D1 stores, wrangler config. |
+| `src/` | Shared pure TypeScript the Worker imports: Pal, prompts, product vocabulary, zod schemas, bearer parsing. No I/O, no platform APIs. |
 
 `src/` is a library, not a service — it has no entry point. It stays a separate
 package so its pure unit tests run under plain Vitest without the Workers pool.
@@ -106,7 +106,6 @@ and re-registers on a 401.
 | `/v1/memory/fact/:id` | DELETE |
 | `/v1/memory/refresh` | POST |
 | `/v1/widget/snapshot` | POST, GET |
-| `/v1/email/extract` | POST |
 
 `POST /v1/chat` returns `{ reply, actions[] }`. Pal can call tools to mutate data
 (`log_expense`/`log_income`/`log_movement`/`log_ritual`, `set_daily_budget`/
@@ -121,22 +120,6 @@ remains a tolerant fallback, so the model slug stays swappable.
 
 Upstream failures map to 502 (`OpenRouterError`) or 500, both as an `upstream`
 error envelope.
-
-## Email runs on the device
-
-IMAP is **not** in the Worker. The native client owns the app password, the IMAP
-connection, MIME parsing, sender filtering, Message-ID dedup, non-receipt
-filtering, body bounds, and PII redaction. It posts already-sanitized candidates
-to `POST /v1/email/extract` in batches of at most `BATCH_SIZE` (8), one LLM call
-per request, and the client loops across batches so one failed batch cannot
-discard the others.
-
-So the Worker never sees the Gmail app password, and the client never sees the
-OpenRouter key. Flutter **web** cannot sync email at all — browsers have no raw
-TCP socket — and gets an explicit unavailable state rather than a silent no-op.
-
-The old server-side `/v1/email/test` and `/v1/email/sync` routes were removed
-with the DigitalOcean backend.
 
 ## CORS
 

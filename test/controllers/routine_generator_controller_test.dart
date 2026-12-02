@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opal/controllers/providers.dart';
 import 'package:opal/controllers/routine_generator_controller.dart';
 import 'package:opal/data/db/database.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/services/services.dart';
 
 /// A PalService whose only exercised seam is [generateRoutine]: it returns a

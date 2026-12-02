@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:opal/controllers/providers.dart';
 import 'package:opal/controllers/watch_log.dart';
 import 'package:opal/data/db/database.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/services/services.dart';
 
 /// A PalService whose `chat` returns a scripted result or throws [error].

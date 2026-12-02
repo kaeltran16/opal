@@ -81,16 +81,6 @@ class EntryRepository {
     return id;
   }
 
-  /// Whether an entry with this [sourceRef] already exists. Used to dedup
-  /// email imports (`sourceRef` = `EmailImportItem.dedupRef`) so re-syncs
-  /// don't re-import the same receipt.
-  Future<bool> existsBySourceRef(String sourceRef) async {
-    final q = _db.select(_db.entries)
-      ..where((t) => t.sourceRef.equals(sourceRef))
-      ..limit(1);
-    return (await q.get()).isNotEmpty;
-  }
-
   /// The entries among [ids] that still exist, in no particular order.
   Future<List<Entry>> getByIds(Iterable<String> ids) async {
     final q = _db.select(_db.entries)..where((t) => t.id.isIn(ids));

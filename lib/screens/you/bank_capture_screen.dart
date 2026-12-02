@@ -23,6 +23,8 @@ const double _hairline = 1;
 const double _stepNumberWidth = 24;
 const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
+const _bankNameLabel = 'Name on your bank account';
+
 const _automationSteps = [
   'In Shortcuts, open Automation, tap New Automation and choose Notification.',
   'Pick your bank app. Each bank app needs its own automation.',
@@ -56,7 +58,8 @@ String bankCaptureTimeLabel(DateTime at, DateTime now) {
 }
 
 /// You → Bank capture: what Pal skipped, with Add anyway, then the last
-/// capture and how to set capture up. Showing the list marks every skip seen.
+/// capture, the name to mask and how to set capture up. Showing the list marks
+/// every skip seen.
 class BankCaptureScreen extends ConsumerStatefulWidget {
   const BankCaptureScreen({super.key});
 
@@ -103,6 +106,13 @@ class _BankCaptureScreenState extends ConsumerState<BankCaptureScreen> {
           subtitle: last == null ? 'No captures yet' : bankCaptureTimeLabel(last, clock.now()),
         ),
         const SizedBox(height: Spacing.xxl),
+        const _Heading(_bankNameLabel),
+        const SizedBox(height: Spacing.xs),
+        Text('Some banks write your name into transfer notes. Opal masks it '
+            'before Pal reads an alert.', style: quiet),
+        const SizedBox(height: Spacing.md),
+        const _BankNameField(),
+        const SizedBox(height: Spacing.xxl),
         const _Heading('Capture every alert'),
         const SizedBox(height: Spacing.xs),
         Text('A Shortcuts automation hands each bank alert to Opal. Automations '
@@ -118,6 +128,57 @@ class _BankCaptureScreenState extends ConsumerState<BankCaptureScreen> {
         const _Steps(_backTapSteps),
         if (backTapShortcutUrl.isNotEmpty) const _ShortcutLink(),
       ],
+    );
+  }
+}
+
+/// The holder's name as their bank prints it, saved as typed.
+class _BankNameField extends ConsumerStatefulWidget {
+  const _BankNameField();
+
+  @override
+  ConsumerState<_BankNameField> createState() => _BankNameFieldState();
+}
+
+class _BankNameFieldState extends ConsumerState<_BankNameField> {
+  late final _controller =
+      TextEditingController(text: ref.read(settingsRepositoryProvider).bankAccountName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minHeight: _rowMinHeight),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.inset)),
+      child: Semantics(
+        label: _bankNameLabel,
+        child: TextField(
+          controller: _controller,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+          cursorColor: c.ink,
+          onChanged: (name) => ref
+              .read(settingsRepositoryProvider)
+              .setBankAccountName(name)
+              .catchError((Object e) => debugPrint('bank capture: saving the name failed: $e')),
+          style: AppType.body.copyWith(color: c.ink),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isCollapsed: true,
+            hintText: 'As your bank writes it',
+            hintStyle: AppType.body.copyWith(color: c.ink3),
+          ),
+        ),
+      ),
     );
   }
 }

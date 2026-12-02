@@ -9,9 +9,8 @@ import {
 import { D1TokenStore } from './stores/tokens.js'
 import { D1MemoryStore } from './stores/memory.js'
 import { D1WidgetStore } from './stores/widget.js'
-import { makePal, makeClient } from './pal-factory.js'
-import { OpenRouterError, type Pal, type TextCompleter } from '../../src/pal.js'
-import { emailExtractBody, extractFromCandidates } from './email.js'
+import { makePal } from './pal-factory.js'
+import { OpenRouterError, type Pal } from '../../src/pal.js'
 
 export interface Env {
   DB: D1Database
@@ -31,7 +30,7 @@ export default {
 }
 
 // exported so tests can inject a stub Pal without a network. production passes no overrides.
-export async function handle(request: Request, env: Env, overrides?: { pal?: Pal; completer?: TextCompleter }): Promise<Response> {
+export async function handle(request: Request, env: Env, overrides?: { pal?: Pal }): Promise<Response> {
   const origins = parseOrigins(env.CORS_ORIGINS)
   if (request.method === 'OPTIONS') return preflight(request, origins)
   let res: Response
@@ -45,7 +44,7 @@ export async function handle(request: Request, env: Env, overrides?: { pal?: Pal
   return withCors(res, request, origins)
 }
 
-async function route(request: Request, env: Env, overrides?: { pal?: Pal; completer?: TextCompleter }): Promise<Response> {
+async function route(request: Request, env: Env, overrides?: { pal?: Pal }): Promise<Response> {
   const url = new URL(request.url)
   const { pathname } = url
   const method = request.method
@@ -82,7 +81,7 @@ async function route(request: Request, env: Env, overrides?: { pal?: Pal; comple
 }
 
 async function routeAuthed(
-  request: Request, env: Env, url: URL, method: string, token: string, overrides?: { pal?: Pal; completer?: TextCompleter },
+  request: Request, env: Env, url: URL, method: string, token: string, overrides?: { pal?: Pal },
 ): Promise<Response> {
   const { pathname } = url
   const memory = new D1MemoryStore(env.DB)
@@ -109,16 +108,6 @@ async function routeAuthed(
     const snapshot = await store.get()
     if (!snapshot) return error('not_found', 'no snapshot yet', 404)
     return json(snapshot)
-  }
-
-  if (pathname === '/v1/email/extract' && method === 'POST') {
-    const raw = await request.json().catch(() => null)
-    const parsed = emailExtractBody.safeParse(raw)
-    if (!parsed.success) return badRequest(parsed.error, raw)
-    // stateless: one request == one batch == one LLM call. The client owns the
-    // sync loop, concurrency, and per-batch failure isolation.
-    const completer = overrides?.completer ?? makeClient(env)
-    return runPal(pathname, async () => ({ items: await extractFromCandidates(parsed.data.candidates, completer) }))
   }
 
   const pal = overrides?.pal ?? makePal(env)

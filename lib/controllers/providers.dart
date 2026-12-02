@@ -469,44 +469,6 @@ HealthService healthService(Ref ref) {
   return const MockHealthService();
 }
 
-/// Native on-device IMAP sync (migration phase 4B) when `PAL_BASE_URL` is set;
-/// [MockEmailSyncService] otherwise (tests, backend-less preview).
-///
-/// Web gets [UnavailableEmailSyncService]: browsers cannot open the raw TCP
-/// socket IMAP needs, and the app password stays on-device by design rather
-/// than being proxied. The Worker only ever receives sanitized candidates, so
-/// it shares the proxy's http client + device-token store with [palService].
-@Riverpod(keepAlive: true)
-EmailSyncService emailSyncService(Ref ref) {
-  if (!isEmailSyncAvailable) {
-    final service = UnavailableEmailSyncService();
-    ref.onDispose(service.dispose);
-    return service;
-  }
-
-  if (_palBaseUrl.isEmpty) {
-    final service = MockEmailSyncService();
-    ref.onDispose(service.dispose);
-    return service;
-  }
-
-  final httpClient = _HttpClientHolder.instance;
-  final tokens = TokenProvider(
-    token: () => _deviceTokens(httpClient).token(),
-    clear: () => _deviceTokens(httpClient).clear(),
-  );
-  final service = NativeEmailSyncService(
-    baseUrl: _palBaseUrl,
-    httpClient: httpClient,
-    mailbox: createMailboxClient(),
-    tokens: tokens,
-    secure: const FlutterTokenSecureStore(),
-    prefs: ref.watch(sharedPreferencesProvider),
-  );
-  ref.onDispose(service.dispose);
-  return service;
-}
-
 /// Real `flutter_local_notifications` on iOS (U27); no-op elsewhere. Requires
 /// the timezone DB to be initialized in `main()` before any [schedule] call.
 @Riverpod(keepAlive: true)

@@ -36,7 +36,6 @@ const _paths = [
   '/you/bank',
   '/recap',
   '/library',
-  '/email',
   '/close-out',
 ];
 

@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:opal/controllers/insights_controller.dart';
 import 'package:opal/controllers/providers.dart';
 import 'package:opal/controllers/recap_controller.dart';
-import 'package:opal/models/models.dart' hide Provider;
+import 'package:opal/models/models.dart';
 import 'package:opal/router.dart';
 import 'package:opal/screens/recap/recap_screen.dart';
 import 'package:opal/services/pal/pal_service.dart';

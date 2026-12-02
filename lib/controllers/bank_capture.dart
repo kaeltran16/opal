@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/repositories/repositories.dart';
-import '../models/models.dart' hide Provider;
+import '../models/models.dart';
 import '../services/bank/bank_redact.dart';
 import '../services/services.dart';
 import '../util/format.dart';
@@ -80,7 +80,8 @@ class BankCapturePipeline {
       if (stored.isNotEmpty) return _reply(stored);
 
       final settings = _ref.read(settingsRepositoryProvider);
-      final redacted = redactBankText(text, ownerName: settings.displayName).trim();
+      final ownerNames = [settings.displayName, settings.bankAccountName];
+      final redacted = redactBankText(text, ownerNames: ownerNames).trim();
       if (redacted.isEmpty) return {WatchKeys.type: WatchKeys.bank, WatchKeys.line: _nothing};
 
       final verdicts = await _ref
@@ -123,7 +124,11 @@ class BankCapturePipeline {
           amount: v.amount,
           category: v.category,
           occurredAt: v.at,
-          counterparty: v.counterparty,
+          // the holder is no recipient: their name is in every transfer they send
+          counterparty: switch (v.counterparty) {
+            final name? when !namesOnlyOwner(name, ownerNames) => name,
+            _ => null,
+          },
           entryId: entryId,
         ));
       }

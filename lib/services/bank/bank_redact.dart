@@ -1,14 +1,43 @@
 /// On-device redaction of a bank alert before Pal sees it.
 ///
 /// The device is the only redaction point: the Worker does not redact again.
-/// The email patterns are copied from the receipt filters rather than imported,
-/// because the email code is being removed.
 library;
 
 /// The longest text Pal's bank decision accepts.
 const int kMaxBankTextChars = 4000;
 
 final _email = RegExp(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b');
+
+// a card printed with its middle masked (`4 .... .... 1234`, `411111******1234`);
+// masked whole, as the leading digits are the bank's BIN
+final _maskedCard = RegExp(
+  r'(?<![\p{L}\p{N}])\d{1,6}(?:[ -]?[.*x•]{2,})+[ -]?\d{4}(?!\d)',
+  caseSensitive: false,
+  unicode: true,
+);
+
+const _otpWord = r'(?<!\p{L})(?:otp|code)(?!\p{L})';
+const _currency = r'(?:vnd|usd|đ|₫)(?!\p{L})';
+
+// 4-8 digits standing alone: not an amount, nor a piece of a date, time or
+// separated number
+const _code = r'(?<![\p{L}\p{N}]|\d[.,/:]|(?:vnd|usd|[đ₫$])[^\S\n]*|(?<!\p{L})[+-])'
+    r'\d{4,8}'
+    r'(?![\p{L}\p{N}]|[.,/:]\d|[^\S\n]*'
+    '$_currency)';
+
+// the code follows or precedes its word within one sentence, with no other
+// number between them
+final _codeAfterWord = RegExp(
+  '($_otpWord[^\\d.!?\\n]{0,40})$_code',
+  caseSensitive: false,
+  unicode: true,
+);
+final _codeBeforeWord = RegExp(
+  '$_code(?=[^\\d.!?\\n]{0,25}$_otpWord)',
+  caseSensitive: false,
+  unicode: true,
+);
 
 // 13-19 digits, contiguous or grouped by single spaces/hyphens (Visa/MC/Amex)
 final _card = RegExp(r'\b\d(?:[ -]?\d){12,18}\b');
@@ -70,7 +99,8 @@ final _account = RegExp(
 final _balance = RegExp(
   r'((?<!\p{L})(?:số dư(?:[^\S\n]+(?:khả dụng|cuối kỳ|cuối|tk))?'
   r'|so du(?:[^\S\n]+(?:kha dung|cuoi ky|cuoi|tk))?|sdc|sd'
-  r'|(?:available|avail\.?)[^\S\n]+(?:balance|bal)|balance|bal)'
+  r'|(?:available|avail\.?)[^\S\n]+(?:balance|bal)|balance|bal'
+  r'|(?:(?:available|avail\.?)[^\S\n]+(?:credit[^\S\n]+)?|credit[^\S\n]+)limit)'
   '(?!\\p{L})[^\\S\\n]*:?$_gap)'
   r'(?:(?:vnd|usd)[^\S\n]*|[$₫][^\S\n]*)?[+-]?\d(?:[.,]?\d)*'
   r'(?:[^\S\n]*(?:vnd|usd|đ|₫)(?!\p{L}))?',
@@ -78,19 +108,23 @@ final _balance = RegExp(
   unicode: true,
 );
 
-/// Masks the account holder's details in a bank alert: their [ownerName],
-/// account and card numbers, balance figures, emails, phones and long numbers.
+/// Masks the account holder's details in a bank alert: their [ownerNames],
+/// account and card numbers, balance figures, one-time codes, emails, phones
+/// and long numbers.
 ///
 /// The transaction amount, its time, the counterpart's name and the transfer
 /// note are kept, as they are what Pal reads. The result is capped at
 /// [kMaxBankTextChars]. Idempotent.
-String redactBankText(String text, {String ownerName = ''}) {
-  final out = _redactNames(_maskOwner(text, ownerName)
+String redactBankText(String text, {Iterable<String> ownerNames = const []}) {
+  final out = _redactNames(_maskOwners(text, ownerNames)
       .replaceAllMapped(_account, (m) => '${m[1]}[account]')
       .replaceAllMapped(_balance, (m) => '${m[1]}[balance]')
       .replaceAll(_email, '[email]')
+      .replaceAll(_maskedCard, '[card]')
       .replaceAll(_card, '[card]')
       .replaceAllMapped(_cardTail, (m) => '${m[1]}[card]')
+      .replaceAllMapped(_codeAfterWord, (m) => '${m[1]}[otp]')
+      .replaceAll(_codeBeforeWord, '[otp]')
       .replaceAll(_phone, '[phone]')
       .replaceAll(_longNumber, '[number]')
       .replaceAllMapped(_address, (m) => '${m[1]}[address]'));
@@ -163,6 +197,22 @@ String _maskOwner(String text, String ownerName) {
   }
   out.write(text.substring(last));
   return out.toString();
+}
+
+String _maskOwners(String text, Iterable<String> ownerNames) {
+  // longest first, so a nickname inside the full name doesn't split it
+  final names = ownerNames.toList()..sort((a, b) => b.length.compareTo(a.length));
+  return names.fold(text, _maskOwner);
+}
+
+final _nameMask = RegExp(r'\[name\]');
+final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Whether a counterparty names nobody but the account holder: only `[name]`
+/// or one of [ownerNames].
+bool namesOnlyOwner(String counterparty, Iterable<String> ownerNames) {
+  final masked = _maskOwners(counterparty, ownerNames);
+  return masked.contains(_nameMask) && !masked.replaceAll(_nameMask, '').contains(_letterOrDigit);
 }
 
 /// Whether [text] names [name] as whole words, regardless of case, accents

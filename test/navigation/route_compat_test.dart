@@ -40,7 +40,7 @@ const _cases = {
   '/you/export': '/you/export', '/you/about': '/you/about', '/you/bank': '/you/bank',
   '/entry/new': '/entry/new', '/library': '/library', '/recap': '/recap',
   '/monthly-review': '/recap', '/weekly-review': '/recap',
-  '/email': '/email', '/email/setup': '/email/setup', '/email/dashboard': '/email/dashboard',
+  '/email': '/you/bank', '/email/setup': '/you/bank', '/email/dashboard': '/you/bank',
   '/pal-composer': '/pal-composer', '/pal': '/you', '/pal-home': '/you', '/pal-inbox': '/you',
   '/close-out': '/close-out', '/streak': '/streak',
   '/post-workout': '/post-workout',

@@ -21,7 +21,7 @@ part 'budget_alert_controller.g.dart';
 ///
 /// Scope: the single boundary every money entry the *user* logs flows through is
 /// the New Entry sheet, which calls this after `insert`. Other insert paths
-/// (Pal chat actions, email import) don't trigger it by design.
+/// (Pal chat actions, bank capture) don't trigger it by design.
 @Riverpod(keepAlive: true)
 class BudgetAlertController extends _$BudgetAlertController {
   @override

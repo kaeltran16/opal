@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/models.dart' hide Provider;
+import '../models/models.dart';
 import '../services/services.dart';
 import '../util/format.dart';
 import 'workout_session_controller.dart';

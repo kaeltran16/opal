@@ -1,20 +1,11 @@
 /// Barrel export for the service interfaces + their DTOs and mock/no-op impls.
 ///
-/// Every external dependency (Pal, Email, Notifications, Haptics, Speech) sits
+/// Every external dependency (Pal, Notifications, Haptics, Speech) sits
 /// behind an interface here so the mock and the real impl are swappable via a
 /// Riverpod provider override (U03). Real impls land later (U23/U24/U27).
 library;
 
 export 'accessibility/reduce_transparency_service.dart';
-export 'email/email_sync_service.dart';
-// the enough_mail impl is reached through this conditional export only, so the
-// web build never pulls dart:io.
-export 'email/imap_mailbox_client_web.dart'
-    if (dart.library.io) 'email/imap_mailbox_client.dart';
-export 'email/mailbox_client.dart';
-export 'email/mock_email_sync_service.dart';
-export 'email/native_email_sync_service.dart';
-export 'email/unavailable_email_sync_service.dart';
 export 'haptics/haptics_service.dart';
 export 'health/health_service.dart';
 export 'health/healthkit_health_service.dart';

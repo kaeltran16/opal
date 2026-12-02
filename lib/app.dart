@@ -148,7 +148,7 @@ class _LoopAppState extends ConsumerState<LoopApp> {
         debugShowCheckedModeBanner: false,
         theme: _buildTheme(settings.brightness),
         routerConfig: _router,
-        // Full-screen routes above the shell (reviews, pal inbox, email, etc.)
+        // Full-screen routes above the shell (reviews, pal inbox, etc.)
         // render outside any Material, so without an ambient default text style
         // Flutter falls back to its yellow double-underline debug style. One
         // app-level DefaultTextStyle covers every route; Material screens still

@@ -48,10 +48,6 @@ export interface CompletionClient {
   completeWithTools(messages: ChatMessage[], tools: unknown[]): Promise<CompletionResult>
 }
 
-// Text-only slice of the client for consumers that never need tools (receipts,
-// email extraction) — keeps their test doubles minimal.
-export type TextCompleter = Pick<CompletionClient, 'complete'>
-
 // Minimal logger seam for usage/latency observability; pino's logger is structurally compatible.
 export interface CompletionLogger {
   info(obj: unknown, msg?: string): void
