@@ -9061,7 +9061,7 @@ class BankCaptureRow extends DataClass implements Insertable<BankCaptureRow> {
   final String? reason;
   final String title;
 
-  /// Positive magnitude; null when the amount could not be read.
+  /// Signed: negative = expense, positive = income. Null when unreadable.
   final double? amount;
   final String? category;
   final DateTime occurredAt;

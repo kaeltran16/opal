@@ -16,7 +16,7 @@ const double _chevron = 14;
 ///
 /// Opal is local-first, so this explains what is stored on the device and what
 /// leaves it: Pal, which reads the timeline on its own whenever its surfaces
-/// load, the memory it keeps server-side, and email sync, the one opt-in. Then
+/// load, the memory it keeps server-side, and bank capture, the one opt-in. Then
 /// links to exporting data and notification settings.
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
@@ -55,10 +55,11 @@ class PrivacyScreen extends StatelessWidget {
               "kept on Pal's server to personalize replies. Clear anytime in Pal.",
         ),
         const _FactRow(
-          title: 'Email sync',
-          subtitle: 'Only if you connect it; reads filtered bank alerts and receipts.',
+          title: 'Bank capture',
+          subtitle: 'Only if you set it up; bank alerts are redacted on your phone '
+              'before Pal reads them.',
         ),
-        const _Footer('Email sync is opt-in. Pal is part of the app and reads your '
+        const _Footer('Bank capture is opt-in. Pal is part of the app and reads your '
             'timeline without you typing anything.'),
         const SizedBox(height: Spacing.xxl),
         _LinkRow(

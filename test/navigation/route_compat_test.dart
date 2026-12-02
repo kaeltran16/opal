@@ -37,7 +37,7 @@ const _cases = {
   '/you': '/you', '/you/budgets': '/you/budgets', '/you/insights': '/you',
   '/you/budgets-goals': '/you/budgets-goals', '/you/notifications': '/you/notifications',
   '/you/appearance': '/you/appearance', '/you/privacy': '/you/privacy',
-  '/you/export': '/you/export', '/you/about': '/you/about',
+  '/you/export': '/you/export', '/you/about': '/you/about', '/you/bank': '/you/bank',
   '/entry/new': '/entry/new', '/library': '/library', '/recap': '/recap',
   '/monthly-review': '/recap', '/weekly-review': '/recap',
   '/email': '/email', '/email/setup': '/email/setup', '/email/dashboard': '/email/dashboard',

@@ -4,16 +4,13 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:opal/analysis/pal_findings.dart';
-import 'package:opal/controllers/email_sync_controller.dart';
 import 'package:opal/controllers/pal_findings_controller.dart';
 import 'package:opal/controllers/profile_controller.dart';
-import 'package:opal/screens/email/email_intro_screen.dart';
 import 'package:opal/screens/money/budgets_screen.dart';
 import 'package:opal/screens/pal/pal_composer_screen.dart';
 import 'package:opal/screens/profile/profile_screen.dart';
@@ -25,6 +22,7 @@ import 'package:opal/screens/settings/export_data_screen.dart';
 import 'package:opal/screens/settings/notifications_screen.dart';
 import 'package:opal/screens/settings/privacy_screen.dart';
 import 'package:opal/screens/you/autopilot_screen.dart';
+import 'package:opal/screens/you/bank_capture_screen.dart';
 import 'package:opal/screens/you/pal_memory_screen.dart';
 import 'package:opal/services/pal/mock_pal_service.dart';
 import 'package:opal/services/pal/pal_service.dart';
@@ -241,15 +239,12 @@ void main() {
     await tester.scrollUntilVisible(_onYou(find.text('About and help')).hitTestable(), 200,
         scrollable: _youList());
     await tester.pumpAndSettle();
-    final emailOn = ProviderScope.containerOf(tester.element(find.byType(ProfileScreen)))
-        .read(emailDashboardControllerProvider)
-        .isConnected;
     expect(find.text('Settings'), findsOneWidget);
     for (final row in [
       'Goals',
       'Budgets',
       'Reviews',
-      'Email sync',
+      'Bank capture',
       'Data and privacy',
       'Appearance',
       'About and help',
@@ -257,7 +252,9 @@ void main() {
       expect(_onYou(find.text(row)), findsOneWidget, reason: row);
     }
     expect(find.text('Day · Week · Month'), findsOneWidget);
-    expect(find.text(emailOn ? 'Gmail · On' : 'Not connected'), findsOneWidget);
+    // the demo seed holds two skips nobody has looked at.
+    expect(find.text('2 skipped'), findsOneWidget);
+    expect(_onYou(find.text('Email sync')), findsNothing);
     await shot(tester, 'you_settings_$theme');
 
     // you_row_*: each row lands on its screen
@@ -265,7 +262,7 @@ void main() {
       'goals': ('Goals', BudgetsGoalsScreen),
       'budgets': ('Budgets', BudgetsScreen),
       'reviews': ('Reviews', RecapScreen),
-      'email': ('Email sync', EmailIntroScreen),
+      'bank': ('Bank capture', BankCaptureScreen),
       'appearance': ('Appearance', AppearanceScreen),
       'about': ('About and help', AboutScreen),
     };

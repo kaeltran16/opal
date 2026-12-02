@@ -137,6 +137,21 @@ Stream<List<Workout>> workoutsStream(Ref ref) =>
 Stream<List<Entry>> allEntriesStream(Ref ref) =>
     ref.watch(entryRepositoryProvider).watchAll();
 
+/// Bank skips still in the list, newest first (Bank capture).
+@riverpod
+Stream<List<BankCapture>> bankSkipped(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchSkipped(clock.now());
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+@riverpod
+Stream<int> bankUnseenSkipped(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchUnseenSkipped(clock.now());
+
+/// When the last bank alert was captured, or null before the first.
+@riverpod
+Stream<DateTime?> bankLastCapture(Ref ref) =>
+    ref.watch(bankCaptureRepositoryProvider).watchLastCapture();
+
 @Riverpod(keepAlive: true)
 SettingsRepository settingsRepository(Ref ref) =>
     SettingsRepository(ref.watch(sharedPreferencesProvider));

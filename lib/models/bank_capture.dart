@@ -32,7 +32,7 @@ class BankCapture {
   final String? reason;
   final String title;
 
-  /// Positive magnitude; null when unreadable.
+  /// Signed: negative = expense, positive = income. Null when unreadable.
   final double? amount;
   final String? category;
   final DateTime occurredAt;

@@ -422,7 +422,7 @@ class BankCaptures extends Table {
   TextColumn get reason => text().nullable()();
   TextColumn get title => text()();
 
-  /// Positive magnitude; null when the amount could not be read.
+  /// Signed: negative = expense, positive = income. Null when unreadable.
   RealColumn get amount => real().nullable()();
   TextColumn get category => text().nullable()();
   DateTimeColumn get occurredAt => dateTime()();

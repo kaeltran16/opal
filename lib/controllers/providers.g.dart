@@ -897,6 +897,129 @@ final class AllEntriesStreamProvider
 
 String _$allEntriesStreamHash() => r'8380611d01422abee4909f49895633e494bb5687';
 
+/// Bank skips still in the list, newest first (Bank capture).
+
+@ProviderFor(bankSkipped)
+const bankSkippedProvider = BankSkippedProvider._();
+
+/// Bank skips still in the list, newest first (Bank capture).
+
+final class BankSkippedProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<BankCapture>>,
+          List<BankCapture>,
+          Stream<List<BankCapture>>
+        >
+    with
+        $FutureModifier<List<BankCapture>>,
+        $StreamProvider<List<BankCapture>> {
+  /// Bank skips still in the list, newest first (Bank capture).
+  const BankSkippedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankSkippedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankSkippedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<BankCapture>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<BankCapture>> create(Ref ref) {
+    return bankSkipped(ref);
+  }
+}
+
+String _$bankSkippedHash() => r'cde6f0e5d2b3080e90e23d6135934a53a2fefcb2';
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+
+@ProviderFor(bankUnseenSkipped)
+const bankUnseenSkippedProvider = BankUnseenSkippedProvider._();
+
+/// How many listed bank skips nobody has looked at (Today's card, You's row).
+
+final class BankUnseenSkippedProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// How many listed bank skips nobody has looked at (Today's card, You's row).
+  const BankUnseenSkippedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankUnseenSkippedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankUnseenSkippedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return bankUnseenSkipped(ref);
+  }
+}
+
+String _$bankUnseenSkippedHash() => r'2a4d3519e926e7a5bffb61846fb665cae3c3652b';
+
+/// When the last bank alert was captured, or null before the first.
+
+@ProviderFor(bankLastCapture)
+const bankLastCaptureProvider = BankLastCaptureProvider._();
+
+/// When the last bank alert was captured, or null before the first.
+
+final class BankLastCaptureProvider
+    extends
+        $FunctionalProvider<AsyncValue<DateTime?>, DateTime?, Stream<DateTime?>>
+    with $FutureModifier<DateTime?>, $StreamProvider<DateTime?> {
+  /// When the last bank alert was captured, or null before the first.
+  const BankLastCaptureProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bankLastCaptureProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bankLastCaptureHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<DateTime?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<DateTime?> create(Ref ref) {
+    return bankLastCapture(ref);
+  }
+}
+
+String _$bankLastCaptureHash() => r'b87af0b9695cd7459c31127cf0f6e2c5df6b8c89';
+
 @ProviderFor(settingsRepository)
 const settingsRepositoryProvider = SettingsRepositoryProvider._();
 

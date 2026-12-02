@@ -30,6 +30,7 @@ Future<EntryRepository> _pumpSheet(
   LoopDatabase db, {
   PalService? pal,
   String? notice,
+  BankCapture? skip,
   Map<String, Object> prefsValues = const {},
 }) async {
   final router = GoRouter(
@@ -41,7 +42,7 @@ Future<EntryRepository> _pumpSheet(
         routes: [
           GoRoute(
             path: 'new',
-            builder: (context, state) => NewEntrySheet(notice: notice),
+            builder: (context, state) => NewEntrySheet(notice: notice, skip: skip),
           ),
         ],
       ),
@@ -150,6 +151,66 @@ void main() {
     expect(e.type, EntryType.money);
     expect(e.source, EntrySource.manual);
     expect(e.amount, closeTo(-5.75, 1e-9));
+  });
+
+  group('Add anyway on a bank skip', () {
+    final at = DateTime(2026, 9, 27, 18, 5);
+    BankCapture skip({double? amount, String? category}) => BankCapture(
+          id: 'skip-1',
+          captureId: 'cap-1',
+          capturedAt: at,
+          text: 'redacted',
+          add: false,
+          reason: 'looks like a refund notice',
+          title: 'Refund from Tiki',
+          amount: amount,
+          category: category,
+          occurredAt: at,
+        );
+
+    testWidgets('an income skip saves positive, at its own time, linked to the skip',
+        (tester) async {
+      final db = LoopDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final captures = BankCaptureRepository(db);
+      final income = skip(amount: 12.5, category: 'Shopping');
+      await captures.record([income], const []);
+
+      final repo = await _pumpSheet(tester, db, skip: income);
+      expect(find.text('12.50'), findsOneWidget);
+      expect(find.text('Refund from Tiki'), findsOneWidget);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      final e = (await repo.getAll()).single;
+      expect(e.source, EntrySource.bank);
+      expect(e.amount, closeTo(12.5, 1e-9));
+      expect(e.category, 'Shopping');
+      expect(e.timestamp, at);
+      expect((await captures.forCapture('cap-1')).single.entryId, e.id);
+    });
+
+    testWidgets('a skip with no amount waits for one, then saves an expense',
+        (tester) async {
+      final db = LoopDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final none = skip();
+      await BankCaptureRepository(db).record([none], const []);
+
+      final repo = await _pumpSheet(tester, db, skip: none);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(await repo.getAll(), isEmpty);
+
+      await tester.tap(find.text('7'));
+      await tester.pump();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      final e = (await repo.getAll()).single;
+      expect(e.amount, closeTo(-7, 1e-9));
+      expect(e.title, 'Refund from Tiki');
+    });
   });
 
   testWidgets('Add is disabled until a valid value is entered',

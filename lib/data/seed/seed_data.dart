@@ -1029,12 +1029,75 @@ class SeedData {
           source: EntrySource.email,
         ),
 
+        Entry(
+          id: _bankEntryId,
+          timestamp: _bankEntryAt,
+          type: EntryType.money,
+          title: bankEntryTitle,
+          amount: -6.25,
+          category: 'Food & Drink',
+          source: EntrySource.bank,
+          sourceRef: _bankEntryCaptureId,
+        ),
+
         // --- Backfill: 29 days of money + ritual entries for correlation engine ---
         // Short nights attributed to daysAgo 0,3,6,9,12,15,19,24 — those days
         // carry higher spend (~$65–72) vs normal-night days (~$30–37).
         // Today (daysAgo=0) already has ~$85 in the entries above.
         ..._backfillMoneyAndRituals(),
       ];
+
+  /// The demo's one money entry Pal added from a bank alert.
+  static const String bankEntryTitle = 'Blue Bottle Coffee';
+  static const String _bankEntryId = 'seed-entry-bank-coffee';
+  static const String _bankEntryCaptureId = 'seed-bank-capture-coffee';
+  static DateTime get _bankEntryAt => _daysAgoAt(2, 15, 20);
+
+  /// Pal's verdicts on three demo bank alerts: the add behind
+  /// [bankEntryTitle], and two skips nobody has looked at, one with no
+  /// readable amount, so Today shows its card and Bank capture its list.
+  static List<BankCapture> bankCaptures() {
+    final pendingAt = _daysAgoAt(1, 18, 40);
+    final otpAt = _minutesAgo(180);
+    return [
+      BankCapture(
+        id: 'seed-bank-coffee',
+        captureId: _bankEntryCaptureId,
+        capturedAt: _bankEntryAt,
+        text: 'Card payment -6.25 USD at BLUE BOTTLE COFFEE',
+        add: true,
+        title: bankEntryTitle,
+        amount: -6.25,
+        category: 'Food & Drink',
+        occurredAt: _bankEntryAt,
+        counterparty: 'BLUE BOTTLE COFFEE',
+        entryId: _bankEntryId,
+      ),
+      BankCapture(
+        id: 'seed-bank-pending',
+        captureId: 'seed-bank-capture-pending',
+        capturedAt: pendingAt,
+        text: 'Payment of 8.40 USD to SAIGON BAKERY is pending',
+        add: false,
+        reason: 'looks like a pending payment',
+        title: 'Saigon Bakery',
+        amount: -8.40,
+        category: 'Food & Drink',
+        occurredAt: pendingAt,
+        counterparty: 'SAIGON BAKERY',
+      ),
+      BankCapture(
+        id: 'seed-bank-otp',
+        captureId: 'seed-bank-capture-otp',
+        capturedAt: otpAt,
+        text: 'Your verification code is ******. Do not share it.',
+        add: false,
+        reason: 'looks like an OTP',
+        title: 'Verification code',
+        occurredAt: otpAt,
+      ),
+    ];
+  }
 
   /// Four demo nutrition meals (design's m1–m4), anchored to the day so far
   /// ([_soFarAt]) so the Nutrition landing has content on first run.

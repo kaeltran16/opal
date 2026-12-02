@@ -40,6 +40,7 @@ import 'screens/workout/routine_editor_screen.dart';
 import 'screens/workout/start_workout_screen.dart';
 import 'screens/workout/workout_detail_screen.dart';
 import 'screens/today/today_screen.dart';
+import 'screens/you/bank_capture_screen.dart';
 
 /// Named routes for the whole app. Later units slot their real screens into the
 /// already-defined paths so deep links / Live Activity tap-through (U25) stay
@@ -98,6 +99,7 @@ enum AppRoute {
   privacy('privacy', 'privacy'), //                 -> /you/privacy
   exportData('exportData', 'export'), //            -> /you/export
   about('about', 'about'), //                       -> /you/about
+  bankCapture('bankCapture', 'bank'), //            -> /you/bank
 
   // Modal sheets / focus routes (stubbed; built in later units).
   newEntry('newEntry', '/entry/new'), //            U07
@@ -410,6 +412,11 @@ GoRouter createRouter({
                     name: AppRoute.about.name,
                     builder: (context, state) => const AboutScreen(),
                   ),
+                  GoRoute(
+                    path: AppRoute.bankCapture.path,
+                    name: AppRoute.bankCapture.name,
+                    builder: (context, state) => const BankCaptureScreen(),
+                  ),
                 ],
               ),
             ],
@@ -467,6 +474,11 @@ GoRouter createRouter({
             NewEntrySheet(
               initialKind: state.uri.queryParameters['kind'],
               notice: state.uri.queryParameters['notice'],
+              // Add anyway hands over the bank skip it resolves.
+              skip: switch (state.extra) {
+                final BankCapture skip => skip,
+                _ => null,
+              },
             )),
       ),
       GoRoute(

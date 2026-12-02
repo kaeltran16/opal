@@ -33,6 +33,7 @@ const _paths = [
   '/you/privacy',
   '/you/export',
   '/you/about',
+  '/you/bank',
   '/recap',
   '/library',
   '/email',
